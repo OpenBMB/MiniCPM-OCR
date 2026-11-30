@@ -162,6 +162,7 @@ for event in stream_pages(cfg, ordered=True, detail="token"):
 - 不需要识别的块（图片等）同样有 `block` 事件，`content` 为空，没有 `delta`。开启 `tts`（多候选重排）时结果要等候选比较完才确定，因此没有 `delta`，`block` 事件照常。
 - 默认各页、各块并行识别，事件交错到达。`ordered=True` 时严格按阅读顺序：一页的 `layout`，然后逐块依次是它的 `delta` 和 `block`，最后是这一页的 `page`，再到下一页；轮到的块实时透传，还没轮到的先缓存。此时把 `delta` 的文本直接顺序拼接就是文档的阅读顺序。
 - 逐字需要识别服务支持流式输出，`vllm`、`openai`、`llamacpp`、`ollama` 后端均按各自的流式接口请求。
+- 流式响应如果中途断开、没有收到结束标记（SSE 的 `[DONE]` 或 `finish_reason`，NDJSON 的 `done`），客户端会重发该请求，并按上面 `"restart": true` 的规则用新文本替换已累计的部分。重试会重新推理，增加耗时与算力；`request_ready_timeout_sec` 用尽后报错，而不是把截断的文本当作结果返回。
 
 命令行用 `--stream`，每解析完一页就向标准输出写一行 JSON（字段同上），最后一行是 `"event": "done"` 的运行摘要；加 `--stream-detail block` 或 `--stream-detail token` 输出块级或逐字的行：
 
