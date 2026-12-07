@@ -1,6 +1,7 @@
 import type {
   ImageParseLayoutBlock,
   ImageParseLayoutRegion,
+  ImageParsePolygon,
   ImageParseRotationInfo,
 } from '@/pages/playground/utils/imageParseSample';
 import type { ImageParseSource } from './imageParseSource';
@@ -93,6 +94,9 @@ export function validateImageParseSdkResult(
     if (block.regions !== undefined && !sanitizeImageParseRegions(block.regions)) {
       throw new Error('imageParseInvalidResult');
     }
+    if (block.polygon !== undefined && !sanitizeImageParsePolygon(block.polygon)) {
+      throw new Error('imageParseInvalidResult');
+    }
     if (block.ttsInvalid !== undefined && typeof block.ttsInvalid !== 'boolean') {
       throw new Error('imageParseInvalidResult');
     }
@@ -155,6 +159,30 @@ export function sanitizeImageParseRotation(value: unknown): ImageParseRotationIn
   };
 }
 
+/** Sanitize a normalized 0–1 polygon (at least 3 vertices); return null when malformed. */
+export function sanitizeImageParsePolygon(value: unknown): ImageParsePolygon | null {
+  if (!Array.isArray(value) || value.length < 3) return null;
+  const points: [number, number][] = [];
+  for (const pt of value) {
+    if (
+      !Array.isArray(pt) ||
+      pt.length !== 2 ||
+      typeof pt[0] !== 'number' ||
+      typeof pt[1] !== 'number' ||
+      !Number.isFinite(pt[0]) ||
+      !Number.isFinite(pt[1]) ||
+      pt[0] < -0.000001 ||
+      pt[1] < -0.000001 ||
+      pt[0] > 1.000001 ||
+      pt[1] > 1.000001
+    ) {
+      return null;
+    }
+    points.push([Math.min(1, Math.max(0, pt[0])), Math.min(1, Math.max(0, pt[1]))]);
+  }
+  return points;
+}
+
 /** Sanitize normalized multi-regions; return null for an invalid region so a merged block does not draw only a wrong fragment. */
 export function sanitizeImageParseRegions(
   value: unknown,
@@ -177,7 +205,16 @@ export function sanitizeImageParseRegions(
       region.y + region.h > 1.000001
     )
       return null;
-    regions.push({ x: region.x, y: region.y, w: region.w, h: region.h });
+    const rawPolygon = (region as { polygon?: unknown }).polygon;
+    const polygon = rawPolygon === undefined ? undefined : sanitizeImageParsePolygon(rawPolygon);
+    if (rawPolygon !== undefined && !polygon) return null;
+    regions.push({
+      x: region.x,
+      y: region.y,
+      w: region.w,
+      h: region.h,
+      ...(polygon ? { polygon } : {}),
+    });
   }
   return regions;
 }

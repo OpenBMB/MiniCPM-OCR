@@ -9,7 +9,11 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@map/ui';
 import { imageParseBlockRegions } from '../../utils/imageParseBlocks';
-import type { ImageParseBlockKind, ImageParseLayoutBlock } from '../../utils/imageParseSample';
+import type {
+  ImageParseBlockKind,
+  ImageParseLayoutBlock,
+  ImageParseLayoutRegion,
+} from '../../utils/imageParseSample';
 import type { ImageParseProgressSnapshot } from '../../utils/imageParseSimulation';
 
 interface ImageParseScanOverlayProps {
@@ -35,6 +39,38 @@ const KIND_STYLE: Record<ImageParseBlockKind, { idle: string; done: string }> = 
   chart: { idle: 'border-chart-2/50', done: 'border-chart-2 bg-chart-2/10' },
   seal: { idle: 'border-destructive/50', done: 'border-destructive bg-destructive/10' },
 };
+
+const KIND_POLYGON_STYLE: Record<ImageParseBlockKind, { idle: string; done: string }> = {
+  header: { idle: 'stroke-chart-1/50 fill-transparent', done: 'stroke-chart-1 fill-chart-1/10' },
+  footer: { idle: 'stroke-chart-6/50 fill-transparent', done: 'stroke-chart-6 fill-chart-6/10' },
+  heading: { idle: 'stroke-chart-1/50 fill-transparent', done: 'stroke-chart-1 fill-chart-1/10' },
+  text: { idle: 'stroke-chart-5/50 fill-transparent', done: 'stroke-chart-5 fill-chart-5/10' },
+  table: { idle: 'stroke-chart-2/50 fill-transparent', done: 'stroke-chart-2 fill-chart-2/10' },
+  formula: { idle: 'stroke-chart-4/50 fill-transparent', done: 'stroke-chart-4 fill-chart-4/10' },
+  list: { idle: 'stroke-chart-6/50 fill-transparent', done: 'stroke-chart-6 fill-chart-6/10' },
+  note: { idle: 'stroke-chart-3/50 fill-transparent', done: 'stroke-chart-3 fill-chart-3/10' },
+  image: {
+    idle: 'stroke-muted-foreground/40 fill-transparent',
+    done: 'stroke-muted-foreground fill-muted/20',
+  },
+  chart: { idle: 'stroke-chart-2/50 fill-transparent', done: 'stroke-chart-2 fill-chart-2/10' },
+  seal: {
+    idle: 'stroke-destructive/50 fill-transparent',
+    done: 'stroke-destructive fill-destructive/10',
+  },
+};
+
+function scanPolygonPoints(region: ImageParseLayoutRegion): string | null {
+  const polygon = region.polygon;
+  if (!polygon || polygon.length < 3 || region.w <= 0 || region.h <= 0) return null;
+  return polygon
+    .map(([px, py]) => {
+      const lx = ((px - region.x) / region.w) * 100;
+      const ly = ((py - region.y) / region.h) * 100;
+      return `${lx.toFixed(2)},${ly.toFixed(2)}`;
+    })
+    .join(' ');
+}
 
 /** Hang a type badge only on these block kinds — text on all 16 boxes would blur into a mass. */
 const LABELLED_KINDS: readonly ImageParseBlockKind[] = ['header', 'footer', 'table', 'formula'];
@@ -86,30 +122,51 @@ export function ImageParseScanOverlay({
       {blocks.slice(0, detected).flatMap((block, index) => {
         const done = index < scanned;
         const style = KIND_STYLE[block.kind];
+        const polyStyle = KIND_POLYGON_STYLE[block.kind];
         const blockKey = block.id ?? block.order ?? `${block.x}:${block.y}`;
-        return imageParseBlockRegions(block).map((region) => (
-          <div
-            key={`${blockKey}:${region.x}:${region.y}`}
-            className={cn(
-              'absolute rounded-[3px] border',
-              'animate-[map-layout-box-in_200ms_ease-out] motion-reduce:animate-none',
-              'transition-colors duration-150 ease-out motion-reduce:transition-none',
-              done ? style.done : cn('border-dashed', style.idle),
-            )}
-            style={{
-              left: `${region.x * 100}%`,
-              top: `${region.y * 100}%`,
-              width: `${region.w * 100}%`,
-              height: `${region.h * 100}%`,
-            }}
-          >
-            {done && LABELLED_KINDS.includes(block.kind) ? (
-              <span className="absolute -top-[9px] left-1 rounded-sm bg-background/90 px-1 text-[9px] font-medium leading-4 text-muted-foreground">
-                {t(`imageParseBlock_${block.kind}`)}
-              </span>
-            ) : null}
-          </div>
-        ));
+        return imageParseBlockRegions(block).map((region) => {
+          const polyPoints = scanPolygonPoints(region);
+          return (
+            <div
+              key={`${blockKey}:${region.x}:${region.y}`}
+              className={cn(
+                'absolute animate-[map-layout-box-in_200ms_ease-out] motion-reduce:animate-none',
+                'transition-colors duration-150 ease-out motion-reduce:transition-none',
+                polyPoints
+                  ? ''
+                  : cn('rounded-[3px] border', done ? style.done : cn('border-dashed', style.idle)),
+              )}
+              style={{
+                left: `${region.x * 100}%`,
+                top: `${region.y * 100}%`,
+                width: `${region.w * 100}%`,
+                height: `${region.h * 100}%`,
+              }}
+            >
+              {polyPoints ? (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  className="absolute inset-0 h-full w-full overflow-visible"
+                >
+                  <polygon
+                    points={polyPoints}
+                    vectorEffect="non-scaling-stroke"
+                    strokeWidth={1.5}
+                    strokeDasharray={done ? undefined : '4 3'}
+                    strokeLinejoin="round"
+                    className={done ? polyStyle.done : polyStyle.idle}
+                  />
+                </svg>
+              ) : null}
+              {done && LABELLED_KINDS.includes(block.kind) ? (
+                <span className="absolute -top-[9px] left-1 rounded-sm bg-background/90 px-1 text-[9px] font-medium leading-4 text-muted-foreground">
+                  {t(`imageParseBlock_${block.kind}`)}
+                </span>
+              ) : null}
+            </div>
+          );
+        });
       })}
     </div>
   );

@@ -12,15 +12,25 @@ from ..backends import PNG_COMPRESS_LEVEL
 from .._utils import ensure_dir, write_json
 
 
-def _to_polygon_points(raw_points) -> List[List[int]]:
+def _to_polygon_points(raw_points, width: int | None = None, height: int | None = None) -> List[List[int]]:
     out = []
     for point in raw_points:
         if isinstance(point, (list, tuple)):
             x, y = point[0], point[1]
         else:
             x, y = point.tolist()
-        out.append([int(x), int(y)])
+        px, py = int(round(float(x))), int(round(float(y)))
+        if width is not None:
+            px = max(0, min(width, px))
+        if height is not None:
+            py = max(0, min(height, py))
+        out.append([px, py])
     return out
+
+
+def _bbox_to_polygon(bbox: List[int]) -> List[List[int]]:
+    x1, y1, x2, y2 = bbox
+    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
 
 def _build_layout_from_blocks(
     *,
@@ -44,6 +54,7 @@ def _build_layout_from_blocks(
 
 
     folded_by_leader: Dict[int, List[List[int]]] = {}
+    folded_polygons_by_leader: Dict[int, List[List[List[int]]]] = {}
     leader_index: Dict[int, int] = {}
     last_leader: int | None = None
     for index, block in enumerate(blocks):
@@ -59,6 +70,9 @@ def _build_layout_from_blocks(
             continue
         folded_by_leader.setdefault(leader, []).append(
             [int(v) for v in block["bbox"]]
+        )
+        folded_polygons_by_leader.setdefault(leader, []).append(
+            _to_polygon_points(block.get("polygon") or [], image.width, image.height)
         )
 
 
@@ -83,7 +97,16 @@ def _build_layout_from_blocks(
 
 
         regions = [[x1, y1, x2, y2]] + folded_by_leader.get(order, [])
+        leader_poly = _to_polygon_points(block.get("polygon") or [], image.width, image.height)
+        raw_region_polys = [leader_poly] + folded_polygons_by_leader.get(order, [])
         extra = {}
+        if len(leader_poly) >= 3:
+            extra["polygon"] = leader_poly
+        if any(len(poly) >= 3 for poly in raw_region_polys):
+            extra["region_polygons"] = [
+                poly if len(poly) >= 3 else _bbox_to_polygon(reg)
+                for poly, reg in zip(raw_region_polys, regions)
+            ]
         if order in table_tokens:
             extra["figure_tokens"] = table_tokens[order]
         if order in in_table:

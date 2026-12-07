@@ -15,7 +15,15 @@ export function imageParseBlockId(block: ImageParseLayoutBlock, order: number): 
 export function imageParseBlockRegions(block: ImageParseLayoutBlock) {
   return block.regions?.length
     ? block.regions
-    : [{ x: block.x, y: block.y, w: block.w, h: block.h }];
+    : [
+        {
+          x: block.x,
+          y: block.y,
+          w: block.w,
+          h: block.h,
+          ...(block.polygon?.length ? { polygon: block.polygon } : {}),
+        },
+      ];
 }
 
 /**

@@ -250,3 +250,56 @@ def test_tokenize_table_figures_maps_coordinates_through_crop_matrix():
     assert mapped_region.min() == 0 and mapped_region.max() == 255
     # Original unrotated position [20:60, 10:50] top corner [20:45, 10:19] should remain untouched (128)
     assert (painted[20:45, 10:19] == 128).all()
+
+
+def test_layout_record_and_page_response_preserve_quad_polygons(tmp_path):
+    from minicpmvocr.pipeline._layout_record import _build_layout_from_blocks
+    from minicpmvocr.pipeline._response import page_response
+
+    blocks = [
+        {
+            "label": "text",
+            "class_id": 22,
+            "score": 0.95,
+            "bbox": [10, 20, 110, 80],
+            "image": np.full((60, 100, 3), 255, dtype=np.uint8),
+            "polygon": [[-2.0, 20.0], [112.0, 22.0], [108.0, 80.0], [10.0, 78.0]],
+            "skip_vlm": False,
+            "group_id": 0,
+        },
+        {
+            "label": "text",
+            "class_id": 22,
+            "score": 0.91,
+            "bbox": [120, 20, 200, 80],
+            "image": None,
+            "polygon": [[120.0, 21.0], [202.0, 20.0], [200.0, 81.0], [122.0, 79.0]],
+            "skip_vlm": False,
+            "group_id": 0,
+        },
+    ]
+    layout, _ = _build_layout_from_blocks(
+        image=Image.new("RGB", (200, 100)),
+        image_id="p1",
+        source_path="p1.png",
+        source_type="image",
+        page_index=0,
+        detections=[],
+        blocks=blocks,
+        crops_root=tmp_path,
+        crop_sink={},
+    )
+    assert len(layout["blocks"]) == 1
+    b0 = layout["blocks"][0]
+    assert b0["polygon"] == [[0, 20], [112, 22], [108, 80], [10, 78]]
+    assert b0["region_polygons"] == [
+        [[0, 20], [112, 22], [108, 80], [10, 78]],
+        [[120, 21], [200, 20], [200, 81], [122, 79]],
+    ]
+    resp = page_response(
+        layout=layout,
+        blocks=[{"order": 0, "label": "text", "bbox": b0["bbox"], "content": "hi", "status": "ok"}],
+        markdown="hi",
+    )
+    assert resp["ocr"]["blocks"][0]["polygon"] == b0["polygon"]
+    assert resp["ocr"]["blocks"][0]["region_polygons"] == b0["region_polygons"]

@@ -35,12 +35,20 @@ export interface ImageParseRotationInfo {
   skippedReason: string | null;
 }
 
+/** One normalized vertex [x, y] in 0–1 image coordinates. */
+export type ImageParsePolygonPoint = readonly [number, number];
+
+/** Normalized polygon / quadrilateral vertices in 0–1 image coordinates. */
+export type ImageParsePolygon = readonly ImageParsePolygonPoint[];
+
 /** One normalized region inside a layout block; a merged block can contain several regions. */
 export interface ImageParseLayoutRegion {
   x: number;
   y: number;
   w: number;
   h: number;
+  /** Optional quadrilateral / polygon contour in normalized 0–1 image coordinates. */
+  polygon?: ImageParsePolygon;
 }
 
 /** One layout block: normalized coordinates (0–1) + semantic type + recognition content. */
@@ -65,6 +73,8 @@ export interface ImageParseLayoutBlock {
   h: number;
   /** Every region returned by the server; when absent, render the primary bbox. */
   regions?: readonly ImageParseLayoutRegion[];
+  /** Optional primary quadrilateral / polygon contour in normalized 0–1 image coordinates. */
+  polygon?: ImageParsePolygon;
   /**
    * Original text recognized on the image for this block: keep the line breaks on the image; a table breaks rows into lines and separates columns with tabs.
    * The difference from markdown is that there is no structure here — headings have no `#`, lists have no `-`, and a checkbox is the character itself.

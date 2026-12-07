@@ -167,6 +167,10 @@ def _block_to_api(lb: Dict, rb: Dict) -> Dict:
         "content": rb.get("content", ""),
         "status": rb.get("status", ""),
     }
+    if lb.get("polygon"):
+        block["polygon"] = lb["polygon"]
+    if lb.get("region_polygons"):
+        block["region_polygons"] = lb["region_polygons"]
     if score is not None:
         block["score"] = score
     if tts.get("rounds_used") is not None:

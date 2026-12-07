@@ -1,4 +1,5 @@
 import {
+  sanitizeImageParsePolygon,
   sanitizeImageParseRegions,
   sanitizeImageParseRotation,
   validateImageParseSdkResult,
@@ -67,6 +68,8 @@ function blocks(value: unknown): readonly ImageParseLayoutBlock[] | null {
     };
     const regions = block.regions === undefined ? null : sanitizeImageParseRegions(block.regions);
     if (regions) safe.regions = regions;
+    const polygon = block.polygon === undefined ? null : sanitizeImageParsePolygon(block.polygon);
+    if (polygon) safe.polygon = polygon;
     if (block.ttsInvalid === true) safe.ttsInvalid = true;
     for (const key of ['id', 'label', 'status'] as const) {
       if (typeof block[key] === 'string') safe[key] = block[key];

@@ -2,11 +2,38 @@ import { imageParseBlockId } from './imageParseBlocks';
 import type {
   ImageParseLayoutBlock,
   ImageParseLayoutRegion,
+  ImageParsePolygon,
+  ImageParsePolygonPoint,
   ImageParseRotationInfo,
 } from './imageParseSample';
 
+/** Rotate a normalized [x, y] point in clockwise 90-degree steps. */
+function rotatePoint(
+  point: ImageParsePolygonPoint,
+  angle: 0 | 90 | 180 | 270,
+): ImageParsePolygonPoint {
+  const [x, y] = point;
+  switch (angle) {
+    case 90:
+      return [1 - y, x];
+    case 180:
+      return [1 - x, 1 - y];
+    case 270:
+      return [y, 1 - x];
+    default:
+      return point;
+  }
+}
+
+function rotatePolygon(
+  polygon: ImageParsePolygon,
+  angle: 0 | 90 | 180 | 270,
+): ImageParsePolygon {
+  return angle === 0 ? polygon : polygon.map((point) => rotatePoint(point, angle));
+}
+
 /**
- * Rotate a normalized rectangle in clockwise 90-degree steps.
+ * Rotate a normalized rectangle (and optional polygon contour) in clockwise 90-degree steps.
  * @param region rectangle in the original coordinate system
  * @param angle normalized clockwise angle
  * @returns rectangle in the rotated coordinate system
@@ -15,13 +42,23 @@ function rotateRegion(
   region: ImageParseLayoutRegion,
   angle: 0 | 90 | 180 | 270,
 ): ImageParseLayoutRegion {
+  const rotatedPolygon = region.polygon?.length
+    ? rotatePolygon(region.polygon, angle)
+    : undefined;
+  const withPolygon = (next: ImageParseLayoutRegion): ImageParseLayoutRegion =>
+    rotatedPolygon ? { ...next, polygon: rotatedPolygon } : next;
   switch (angle) {
     case 90:
-      return { x: 1 - region.y - region.h, y: region.x, w: region.h, h: region.w };
+      return withPolygon({ x: 1 - region.y - region.h, y: region.x, w: region.h, h: region.w });
     case 180:
-      return { x: 1 - region.x - region.w, y: 1 - region.y - region.h, w: region.w, h: region.h };
+      return withPolygon({
+        x: 1 - region.x - region.w,
+        y: 1 - region.y - region.h,
+        w: region.w,
+        h: region.h,
+      });
     case 270:
-      return { x: region.y, y: 1 - region.x - region.w, w: region.h, h: region.w };
+      return withPolygon({ x: region.y, y: 1 - region.x - region.w, w: region.h, h: region.w });
     default:
       return region;
   }

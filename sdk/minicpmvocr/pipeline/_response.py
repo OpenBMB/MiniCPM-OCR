@@ -66,19 +66,31 @@ def page_response(*, layout: Dict, blocks: List[Dict], markdown: str,
                   usage: Optional[Dict] = None) -> Dict:
     'One page as the online synchronous response / one item of a job\'s pages[].'
     regions = {b.get("order"): b.get("regions") for b in layout.get("blocks") or []}
+    polygons = {b.get("order"): b.get("polygon") for b in layout.get("blocks") or [] if b.get("polygon")}
+    region_polygons = {
+        b.get("order"): b.get("region_polygons")
+        for b in layout.get("blocks") or []
+        if b.get("region_polygons")
+    }
     source = layout.get("source") or {}
     ocr_blocks = []
     for block in blocks:
+        order = block.get("order", 0)
         bbox = block.get("bbox")
-        ocr_blocks.append({
-            "order": block.get("order", 0),
+        entry = {
+            "order": order,
             "label": block.get("label", ""),
             "bbox": bbox,
-            "regions": regions.get(block.get("order")) or ([bbox] if bbox else []),
+            "regions": regions.get(order) or ([bbox] if bbox else []),
             "content": block.get("content", ""),
             "status": public_block_status(block.get("status", "")),
             "inline_formula_mixed": bool(block.get("inline_formula_mixed", False)),
-        })
+        }
+        if order in polygons:
+            entry["polygon"] = polygons[order]
+        if order in region_polygons:
+            entry["region_polygons"] = region_polygons[order]
+        ocr_blocks.append(entry)
     response = {
         "metadata": {
             "page_index": source.get("page_index") or 0,

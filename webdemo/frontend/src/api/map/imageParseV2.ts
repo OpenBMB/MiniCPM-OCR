@@ -18,6 +18,7 @@ import {
 import type {
   ImageParseBlockKind,
   ImageParseLayoutBlock,
+  ImageParsePolygon,
 } from '@/pages/playground/utils/imageParseSample';
 import { composeImageParseBlockMarkdown } from '@/pages/playground/utils/imageParseBlockMarkdown';
 import { reconcileImageParseMarkdown } from '@/pages/playground/utils/imageParseMarkdownCompatibility';
@@ -33,6 +34,8 @@ interface OcrBlock {
   stop_reason?: string;
   exhausted?: boolean;
   regions?: unknown;
+  polygon?: unknown;
+  region_polygons?: unknown;
   tts_invalid?: unknown;
   merged_into_previous_page?: unknown;
 }
@@ -99,14 +102,43 @@ function blockKind(label: string): ImageParseBlockKind {
   return 'text';
 }
 
-/** Validate and normalize server pixel regions; the primary bbox is still kept separately as a compatibility coordinate. */
+/** Normalize one pixel polygon [[x, y], ...] into clamped 0–1 image coordinates; return undefined if invalid. */
+function normalizePolygon(
+  value: unknown,
+  width: number,
+  height: number,
+): ImageParsePolygon | undefined {
+  if (!Array.isArray(value) || value.length < 3) return undefined;
+  const points: [number, number][] = [];
+  for (const pt of value) {
+    if (
+      !Array.isArray(pt) ||
+      pt.length !== 2 ||
+      typeof pt[0] !== 'number' ||
+      typeof pt[1] !== 'number' ||
+      !Number.isFinite(pt[0]) ||
+      !Number.isFinite(pt[1])
+    ) {
+      return undefined;
+    }
+    points.push([
+      Math.min(1, Math.max(0, pt[0] / width)),
+      Math.min(1, Math.max(0, pt[1] / height)),
+    ]);
+  }
+  return points;
+}
+
+/** Validate and normalize server pixel regions; attach aligned quadrilateral polygons when provided. */
 function normalizeRegions(
   value: unknown,
   width: number,
   height: number,
+  regionPolygons?: unknown,
 ): ImageParseLayoutBlock['regions'] {
   if (!Array.isArray(value) || value.length === 0) throw new Error('imageParseInvalidResult');
-  return value.map((region) => {
+  const rawPolys = Array.isArray(regionPolygons) ? regionPolygons : undefined;
+  return value.map((region, index) => {
     if (
       !Array.isArray(region) ||
       region.length !== 4 ||
@@ -120,11 +152,16 @@ function normalizeRegions(
     )
       throw new Error('imageParseInvalidResult');
     const [x1, y1, x2, y2] = region as [number, number, number, number];
+    const polygon =
+      rawPolys && index < rawPolys.length
+        ? normalizePolygon(rawPolys[index], width, height)
+        : undefined;
     return {
       x: x1 / width,
       y: y1 / height,
       w: (x2 - x1) / width,
       h: (y2 - y1) / height,
+      ...(polygon ? { polygon } : {}),
     };
   });
 }
@@ -188,10 +225,16 @@ export function adaptImageParseV2(response: OcrResponse): ImageParseSdkResult {
     if (x1 < 0 || y1 < 0 || x2 <= x1 || y2 <= y1 || x2 > ocr.image_width || y2 > ocr.image_height) {
       throw new Error('imageParseInvalidResult');
     }
+    const polygon = normalizePolygon(block.polygon, ocr.image_width, ocr.image_height);
     const regions =
       block.regions === undefined
         ? undefined
-        : normalizeRegions(block.regions, ocr.image_width, ocr.image_height);
+        : normalizeRegions(
+            block.regions,
+            ocr.image_width,
+            ocr.image_height,
+            block.region_polygons ?? (polygon ? [block.polygon] : undefined),
+          );
     if (regions && !sanitizeImageParseRegions(regions)) throw new Error('imageParseInvalidResult');
     return {
       id: `ocr-${block.order}`,
@@ -204,6 +247,7 @@ export function adaptImageParseV2(response: OcrResponse): ImageParseSdkResult {
       w: (x2 - x1) / ocr.image_width,
       h: (y2 - y1) / ocr.image_height,
       ...(regions ? { regions } : {}),
+      ...(polygon ? { polygon } : {}),
       text: block.content ?? '',
       markdown: '',
       // Upstream uses -1 when no confidence was given; the workbench normalizes that to null and does not invent a score.

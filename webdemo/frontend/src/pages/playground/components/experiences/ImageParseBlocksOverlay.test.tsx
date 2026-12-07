@@ -120,4 +120,35 @@ describe('原图识别框', () => {
     await userEvent.unhover(button);
     expect(onHoverBlock).toHaveBeenLastCalledWith(undefined);
   });
+
+  it('带四边形顶点时渲染 SVG polygon 与对应点击裁剪区', async () => {
+    const onSelect = vi.fn();
+    const quadBlock: ImageParseLayoutBlock = {
+      ...block,
+      regions: [
+        {
+          x: 0.1,
+          y: 0.2,
+          w: 0.8,
+          h: 0.5,
+          polygon: [
+            [0.12, 0.2],
+            [0.9, 0.25],
+            [0.88, 0.7],
+            [0.1, 0.65],
+          ],
+        },
+      ],
+    };
+    const { container } = render(
+      <ImageParseBlocksOverlay blocks={[quadBlock]} onSelect={onSelect} />,
+    );
+    const polygon = container.querySelector('svg[data-origin-polygon="true"] polygon');
+    expect(polygon).not.toBeNull();
+    expect(polygon?.getAttribute('points')).toBe('2.50,0.00 100.00,10.00 97.50,100.00 0.00,90.00');
+    const button = screen.getByRole('button', { name: '块 3' });
+    expect(button).toHaveAttribute('data-origin-shape', 'polygon');
+    await userEvent.click(button);
+    expect(onSelect).toHaveBeenCalledWith('table');
+  });
 });
