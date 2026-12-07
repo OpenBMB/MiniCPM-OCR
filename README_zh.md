@@ -37,6 +37,7 @@
 
 ## 📢 最新动态
 
+- **[2026.12.07]** [pip SDK 1.0.6](https://pypi.org/project/minicpm-ocr/1.0.6/) 发布：默认版面模型升级为 **PP-DocLayoutV4**，采用官方推理默认参数，支持四边形区域输出、可选页面形变校正及公式分行；Web Demo 同步支持四边形区域显示。升级需 `paddlex>=3.8.0`，默认自动下载 V4 权重；使用自定义配置时请同步更新模型路径，V3 仍可通过 `ppdoclayout3_paddlex` 显式选择。
 - 🔥🔥🔥 **[2026.11.12] MiniCPM-OCR 1.0 现已支持 iOS、Android 与 HarmonyOS 端侧运行！** 文档解析全程在你的设备上完成，无需联网。[立即体验](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README_zh.md#mobile-demo)。
 - **[2026.11.05]** MiniCPM-OCR 1.0 官方 [Docker 镜像](https://hub.docker.com/repository/docker/openbmbofficial/minicpm-ocr/general) 已发布，内置模型权重、SDK 和 vLLM，支持图片与 PDF 的端到端文档解析。部署方式见 [Docker 部署](#docker-deployment)。
 - **[2026.11.02] MiniCPM-OCR 1.0 现已支持 iOS 端侧运行！** 文档解析全程在设备本地完成，支持离线使用。[立即体验](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README_zh.md#mobile-demo)。
@@ -161,7 +162,7 @@ flowchart LR
     DOC["PDF / 图片"] --> S1
 
     subgraph SDKENV ["minicpm-ocr SDK（独立环境）"]
-        S1["阶段一 · 版面检测<br>PP-DocLayoutV3 版面模型（PaddlePaddle / PaddleX）<br>检测区域与阅读顺序并切块"]
+        S1["阶段一 · 版面检测<br>PP-DocLayoutV4 版面模型（PaddlePaddle / PaddleX）<br>检测区域与阅读顺序并切块"]
         ASM["拼接输出<br>按阅读顺序生成 Markdown / JSON"]
     end
 
@@ -173,7 +174,7 @@ flowchart LR
     S2 -- "文本、表格、公式、图表、印章" --> ASM
 ```
 
-- **阶段一 · 版面检测（SDK 本地运行）**：PP-DocLayoutV3 版面模型检测文档区域（文本、表格、公式、图表、印章等）并分析阅读顺序，SDK 按区域切块。版面检测在 SDK 环境中本地完成，依赖 PaddlePaddle / PaddleX。
+- **阶段一 · 版面检测（SDK 本地运行）**：PP-DocLayoutV4 版面模型检测文档区域（文本、表格、公式、图表、印章等）并分析阅读顺序，SDK 按区域切块。版面检测在 SDK 环境中本地完成，依赖 PaddlePaddle / PaddleX。
 - **阶段二 · 区域识别（推理服务）**：SDK 通过 HTTP 将每个切块发送给 MiniCPM-OCR 1.0 推理服务（由 vLLM、SGLang、llama.cpp 或 Ollama 部署），提示词按区域类型选择（`Text Recognition:`、`Table Recognition:`、`Formula Recognition:` 等），识别结果再按阅读顺序拼接为最终的 Markdown / JSON。
 
 因此，完整的本地部署需要同时准备**两套环境**：SDK 环境（pip 包 `minicpm-ocr`，并额外安装 PaddlePaddle / PaddleX 以运行版面模型）和所选推理后端的服务环境。[Skill](#skill) 给出了从后端选择、环境安装、模型下载到验证的完整步骤；手动部署的相同步骤见 [SDK 使用教程](./docs/minicpm_ocr_tutorial.md)。各区域提示词与各阶段的详细说明见[文档解析流程](./docs/minicpm_ocr_1dot0_zh.md#文档解析流程)。

@@ -95,7 +95,7 @@ vllm serve openbmb/MiniCPM-OCR-1.0 \
 
 ### 4. 解析文档
 
-从仓库根目录运行下面的命令。SDK 会检查 `models/PP-DocLayoutV3_infer/`：文件完整时直接复用；缺失或不完整时，自动从 [Paddle 官方地址](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV3_infer.tar)下载版面模型。
+从仓库根目录运行下面的命令。SDK 会检查 `models/PP-DocLayoutV4_infer/`：文件完整时直接复用；缺失或不完整时，自动从 [Paddle 官方地址](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV4_infer.tar)下载版面模型。
 
 **GPU 版面检测：**
 

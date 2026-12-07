@@ -228,7 +228,7 @@ API 图片识别适合单个图像块；PDF 或整页文档可使用 MiniCPM-OCR
 ```bash
 minicpmvocr parse --config sdk/minicpmvocr/configs/minicpmvocr.yaml \
   --backend vllm --server-url http://127.0.0.1:18499 --model minicpm-ocr \
-  --set layout.model_dir=/path/to/PP-DocLayoutV3 --set layout.device=cpu \
+  --set layout.model_dir=/path/to/PP-DocLayoutV4 --set layout.device=cpu \
   --set engine.max_model_len=40960 \
   --set engine.api_key=token-abc123 \
   --input document.pdf --output document.md

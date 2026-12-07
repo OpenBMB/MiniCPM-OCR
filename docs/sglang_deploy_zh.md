@@ -72,13 +72,13 @@ SGLang 的路径应指向 `sources/sglang/python/sglang`；NVCC 应报告 CUDA 1
 
 ## 4. 准备模型
 
-下载 SDK 的 PP-DocLayoutV3 版面模型，或复用为 vLLM 准备好的目录：
+下载 SDK 的 PP-DocLayoutV4 版面模型，或复用为 vLLM 准备好的目录：
 
 ```bash
 mkdir -p models
-curl -fL -o ./models/PP-DocLayoutV3_infer.tar \
-  https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV3_infer.tar
-tar xf ./models/PP-DocLayoutV3_infer.tar -C ./models
+curl -fL -o ./models/PP-DocLayoutV4_infer.tar \
+  https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV4_infer.tar
+tar xf ./models/PP-DocLayoutV4_infer.tar -C ./models
 ```
 
 下载 [MiniCPM-OCR-1.0 主模型](https://huggingface.co/openbmb/MiniCPM-OCR-1.0) 和配套的 [MiniCPM-OCR-1.0-DSpark 草稿模型](https://huggingface.co/openbmb/MiniCPM-OCR-1.0-DSpark)：
@@ -144,7 +144,7 @@ minicpmvocr parse --config sdk/minicpmvocr/configs/minicpmvocr.yaml \
   --backend sglang \
   --server-url http://127.0.0.1:18499 \
   --model minicpm-ocr \
-  --set layout.model_dir="$PWD/models/PP-DocLayoutV3_infer" \
+  --set layout.model_dir="$PWD/models/PP-DocLayoutV4_infer" \
   --set layout.device=cuda:0 \
   --set pipeline.queue_mode=concurrent \
   --set engine.max_model_len=40960 \

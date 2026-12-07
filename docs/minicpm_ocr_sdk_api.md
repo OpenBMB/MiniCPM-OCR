@@ -31,10 +31,10 @@ minicpmvocr parse a.png b.png doc.pdf -o out/ --json \
 | `--server-url URL` | 必填，识别服务地址；可重复传入以连接多个服务实例 |
 | `--model NAME` | 必填，服务暴露的模型名称，对应 vLLM 的 `--served-model-name` |
 | `--device DEVICE` | 版面检测设备，例如 `cuda:0`；不改变识别服务使用的设备 |
-| `--layout-model DIR` | 已准备好的本地版面模型目录；默认 provider 使用 PP-DocLayoutV3 Paddle inference 格式 |
+| `--layout-model DIR` | 已准备好的本地版面模型目录；默认 provider 使用 PP-DocLayoutV4 Paddle inference 格式 |
 | `--workers N` | 识别请求的总并发数，快速开始配置为 32；一个请求通常对应一个文档块 |
 | `--backend NAME` | 识别后端，支持 `vllm`、`openai`、`llamacpp`、`ollama` |
-| `--layout NAME` | 版面 provider，支持 `ppdoclayout3_paddlex`、`ppdoclayout3_torch`、`ppdoclayout3_server` |
+| `--layout NAME` | 版面 provider，支持 `ppdoclayout4_paddlex`、`ppdoclayout3_torch`、`ppdoclayout3_server` |
 | `--config FILE` | 自定义 YAML 配置文件；省略时使用内置快速开始配置 |
 | `--set KEY=VALUE` | 按点分路径覆盖配置项，可重复传入，例如 `--set input.limit=1` |
 | `--stdout` | 将 Markdown 输出到标准输出，即使同时传入了 `-o` |
@@ -51,7 +51,7 @@ minicpmvocr parse a.png b.png doc.pdf -o out/ --json \
 
 省略 `--config` 时，快速开始配置使用 GPU 0 进行版面检测，开启自适应旋转（`upright`），识别上下文长度为 40960，识别请求并发数为 32，版面检测与识别重叠执行，关闭跨页表格合并。服务地址和模型名称没有默认值。
 
-默认 Paddle 版面模型位于运行目录下的 `models/PP-DocLayoutV3_infer/`，自适应旋转使用的三个 Paddle 模型位于 `models/paddle_upright/`。文件完整时直接复用；缺失或不完整时自动下载。`OCR_ASSETS_DIR` 可更改模型所在的资产根目录，`OCR_UPRIGHT_DIR` 可指向已准备好的 `paddle_upright` 目录。运行环境缺少可选的 `paddleocr` 依赖时解析不会失败：记录告警后本次运行跳过摆正。
+默认 Paddle 版面模型位于运行目录下的 `models/PP-DocLayoutV4_infer/`，自适应旋转使用的三个 Paddle 模型位于 `models/paddle_upright/`。文件完整时直接复用；缺失或不完整时自动下载。`OCR_ASSETS_DIR` 可更改模型所在的资产根目录，`OCR_UPRIGHT_DIR` 可指向已准备好的 `paddle_upright` 目录。运行环境缺少可选的 `paddleocr` 依赖时解析不会失败：记录告警后本次运行跳过摆正。
 
 关闭旋转用 `--set upright.enabled=false`。
 
@@ -76,7 +76,7 @@ from minicpmvocr import (
 from minicpmvocr.layouts.download import ensure_layout_model
 
 def main():
-    layout_model = ensure_layout_model(Path("models/PP-DocLayoutV3_infer"))
+    layout_model = ensure_layout_model(Path("models/PP-DocLayoutV4_infer"))
     config_path = files("minicpmvocr").joinpath("configs/minicpmvocr.yaml")
     cfg = load_config(str(config_path), overrides={
         "input": {"file_path": str(Path("doc.pdf").resolve())},

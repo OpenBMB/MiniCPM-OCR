@@ -37,6 +37,7 @@
 
 ## 📢 News
 
+- **[2026.12.07]** [pip SDK 1.0.6](https://pypi.org/project/minicpm-ocr/1.0.6/): **PP-DocLayoutV4** is now the default layout model, using official inference defaults with quadrilateral region output, optional page deformation correction, and formula row splitting. The Web Demo now displays quadrilateral regions. Requires `paddlex>=3.8.0`; V4 weights download automatically by default. Update model paths in custom configurations; V3 remains available through the explicit `ppdoclayout3_paddlex` provider.
 - 🔥🔥🔥 **[2026.11.12] MiniCPM-OCR 1.0 now runs on iOS, Android and HarmonyOS!** Parse documents entirely on your own device — no network needed. [Try it now](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#mobile-demo).
 - **[2026.11.05]** The official MiniCPM-OCR 1.0 [Docker image](https://hub.docker.com/repository/docker/openbmbofficial/minicpm-ocr/general) is now available, bundling model weights, the SDK, and vLLM for end-to-end image and PDF parsing. See [Docker deployment](#docker-deployment) to get started.
 - **[2026.11.02] MiniCPM-OCR 1.0 now runs on iOS!** Parse documents entirely on your device, even offline. [Try it now](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#mobile-demo).
@@ -163,7 +164,7 @@ flowchart LR
     DOC["PDF / image"] --> S1
 
     subgraph SDKENV ["minicpm-ocr SDK (its own environment)"]
-        S1["Stage 1 · Layout detection<br>PP-DocLayoutV3 layout model (PaddlePaddle / PaddleX)<br>regions, reading order, cropping"]
+        S1["Stage 1 · Layout detection<br>PP-DocLayoutV4 layout model (PaddlePaddle / PaddleX)<br>regions, reading order, cropping"]
         ASM["Assemble output<br>Markdown / JSON in reading order"]
     end
 
@@ -175,7 +176,7 @@ flowchart LR
     S2 -- "text, tables, formulas, charts, seals" --> ASM
 ```
 
-- **Stage 1 — Layout detection (run locally by the SDK).** The PP-DocLayoutV3 layout model detects document regions — text, tables, formulas, charts, seals — and analyzes reading order; the SDK then crops the regions. It runs inside the SDK environment and requires PaddlePaddle / PaddleX.
+- **Stage 1 — Layout detection (run locally by the SDK).** The PP-DocLayoutV4 layout model detects document regions — text, tables, formulas, charts, seals — and analyzes reading order; the SDK then crops the regions. It runs inside the SDK environment and requires PaddlePaddle / PaddleX.
 - **Stage 2 — Region recognition (inference service).** The SDK sends each cropped region over HTTP to a MiniCPM-OCR 1.0 inference service — served by vLLM, SGLang, llama.cpp, or Ollama — with a prompt matching the region type (`Text Recognition:`, `Table Recognition:`, `Formula Recognition:`, …). The SDK assembles the recognized content into the final Markdown / JSON in reading order.
 
 A full local deployment therefore prepares **two environments side by side**: the SDK environment (pip package `minicpm-ocr`, plus PaddlePaddle / PaddleX for the layout model) and the inference-service environment of the chosen backend. The [Skill](#skill) walks through the complete setup — backend choice, environment installation, model downloads, and verification — and the [SDK tutorial](./docs/minicpm_ocr_tutorial_en.md) covers the same steps for manual deployment. For region prompts and per-stage details, see the [document parsing workflow](./docs/minicpm_ocr_1dot0_en.md#document-parsing-workflow).

@@ -55,7 +55,7 @@ export OCRWEB_PYTHON=python
 export OCR_ENGINE_TYPE=vllm  # 按第 2 节填写
 export OCR_SERVER_URL=http://127.0.0.1:18499
 export OCR_SERVED_NAME=minicpm-ocr
-export OCR_LAYOUT_MODEL_DIR="$PWD/models/PP-DocLayoutV3_infer"  # SDK 教程已经下载的目录
+export OCR_LAYOUT_MODEL_DIR="$PWD/models/PP-DocLayoutV4_infer"  # SDK 教程已经下载的目录
 export OCR_LAYOUT_DEVICE=cuda  # CPU 上改为 cpu，并设置 OCR_LAYOUT_DEVICES=cpu
 export OCR_LAYOUT_WORKERS=1  # 显存够可以调高
 export PORT=8966 

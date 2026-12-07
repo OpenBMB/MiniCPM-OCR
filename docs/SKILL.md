@@ -21,7 +21,7 @@ SDK（命令 `minicpmvocr`，发行包 `minicpm-ocr`）负责版面检测、切�
 | 第 8 节已跑通全页解析，要开本地页面 | 复用 `.minicpm-ocr` 和已有识别服务 | 按识别服务 | [Web Demo 部署教程](./webdemo_deploy_zh.md) 与本文第 10 节 |
 
 - SGLang 使用 `--backend sglang`；SDK 内部将 `sglang` 映射到 `openai` 兼容客户端，`list-backends` 不单独列出 SGLang。llama.cpp 用 `llamacpp`，Ollama 用 `ollama`（走 Ollama 原生 `/api/chat`，必须用 `--model` 指定已注册的模型名）；都不要复用 vLLM 特有请求字段。
-- llama.cpp 的 Metal 服务不要求 CUDA；完整解析还需要能运行 PP-DocLayoutV3 的 SDK 环境。若本机没有对应 PaddlePaddle wheel，单独安排兼容的 SDK 主机，不把 Metal 服务可用当成整个 SDK 已可用。
+- llama.cpp 的 Metal 服务不要求 CUDA；完整解析还需要能运行 PP-DocLayoutV4 的 SDK 环境。若本机没有对应 PaddlePaddle wheel，单独安排兼容的 SDK 主机，不把 Metal 服务可用当成整个 SDK 已可用。
 - SDK 与服务可以分处两台机器。先确认实际系统、GPU/内存、可用磁盘、目标工作目录和服务地址；已知信息无需再问。
 
 SDK 直接从 PyPI 安装；连接已有推理服务时，在自己的工作目录执行第 3、8 节即可，无需克隆本仓库。自行部署 vLLM 或 SGLang 时，下面的安装步骤会使用仓库中的脚本，先进入已有仓库或克隆。推理服务示例以 **MiniCPM-OCR 仓库根目录**为工作目录；独立 SDK 主机上的 `.minicpm-ocr`、`models/` 和输入输出路径均相对其工作目录：
@@ -46,7 +46,7 @@ cd MiniCPM-OCR
 | SGLang 的依赖 | 该源码声明 `torch==2.14.1`、`transformers==5.19.0`，Rust 工具链 `1.92`；不要装入 vLLM 的环境 |
 | llama.cpp | `a08ab75ae74c36c15accc6c682a989a9e98dbfd2`，MiniCPM-OCR 1.0 适配合入提交（[PR #30979](https://github.com/ggml-org/llama.cpp/pull/30979)）。该提交已包含 `draft-dspark` |
 | Ollama | `≥0.40.12`，与 [Ollama 部署指南](./ollama_deploy_zh.md)一致；使用 Q8_0 主模型、F16 4× 视觉投影器和 Q8_0 DSpark 草稿模型 |
-| SDK 版面检测 | `paddlepaddle==3.2.1` 或 `paddlepaddle-gpu==3.3.0`，`paddlex==3.4.2` |
+| SDK 版面检测 | `paddlepaddle==3.2.1` 或 `paddlepaddle-gpu==3.3.0`，`paddlex==3.8.0` |
 
 Linux CUDA 路线先检查：
 
@@ -72,14 +72,14 @@ if [ ! -x .minicpm-ocr/bin/python ]; then
   uv venv .minicpm-ocr --python 3.12 --seed
 fi
 source .minicpm-ocr/bin/activate
-python -m pip install --upgrade "minicpm-ocr[all]" "paddlex==3.4.2" "pypdfium2>=4"
+python -m pip install --upgrade "minicpm-ocr[all]" "paddlex==3.8.0" "pypdfium2>=4"
 python -m pip install "paddlepaddle==3.2.1"
 python -m pip check
 minicpmvocr list-backends
 python -c 'from importlib.metadata import version; import minicpmvocr, paddle, paddlex; print(version("minicpm-ocr"), minicpmvocr.__file__); print(paddle.__version__, paddlex.__version__)'
 ```
 
-记录实际安装的发行包版本，确认导入路径位于 `.minicpm-ocr` 环境的 `site-packages`；后端列表包含 `vllm`、`llamacpp`、`ollama`、`openai`，版面 provider 包含 `ppdoclayout3_paddlex`。这里同时沿用根项目的 `paddlex==3.4.2` 和 `pypdfium2>=4` 依赖，避免版面检测依赖缺失。需要复现特定环境时，再为 SDK 指定版本。
+记录实际安装的发行包版本，确认导入路径位于 `.minicpm-ocr` 环境的 `site-packages`；后端列表包含 `vllm`、`llamacpp`、`ollama`、`openai`，版面 provider 包含 `ppdoclayout4_paddlex`。这里同时沿用根项目的 `paddlex==3.8.0` 和 `pypdfium2>=4` 依赖，避免版面检测依赖缺失。需要复现特定环境时，再为 SDK 指定版本。
 
 需要 GPU 版面检测时，将上面的 CPU PaddlePaddle 安装行替换为教程中的 GPU 安装命令（CPU/GPU 包二选一），后面的 SDK 命令改用 `--device cuda:0`，仍激活同一个 `.minicpm-ocr` 环境：
 
@@ -90,7 +90,7 @@ python -m pip install "paddlepaddle-gpu==3.3.0" \
 
 已有可用 SDK 环境时直接复用。只有开发或修改 SDK 源码时才使用仓库中的 editable 安装；正常解析使用上述 pip 安装。
 
-`parse` 不传 `--config` 时使用包内配置，默认寻找 `models/PP-DocLayoutV3_infer`，缺失时自动下载并校验官方版面模型。已有模型可用 `--layout-model /absolute/path/PP-DocLayoutV3_infer`；它必须包含 `inference.pdiparams`、`inference.json`、`inference.yml`。显式传入模型路径或 `--config` 时，不依赖此自动下载行为。
+`parse` 不传 `--config` 时使用包内配置，默认寻找 `models/PP-DocLayoutV4_infer`，缺失时自动下载并校验官方版面模型。已有模型可用 `--layout-model /absolute/path/PP-DocLayoutV4_infer`；它必须包含 `inference.pdiparams`、`inference.json`、`inference.yml`。显式传入模型路径或 `--config` 时，不依赖此自动下载行为。
 
 ## 4. vLLM：安装、启动与就绪检查
 
