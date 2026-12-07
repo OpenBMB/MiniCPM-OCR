@@ -42,7 +42,7 @@ MiniCPM-OCR 1.0 is **specialized for OCR through training based on MiniCPM-V 4.6
 | Parameters | 1.3B |
 | Primary languages | Chinese and English |
 | Recognition tasks | Text, tables, formulas, charts, seals, and key information extraction |
-| Document parsing components | MiniCPM-OCR 1.0 recognition model + PP-DocLayoutV3 layout model + `minicpmvocr` SDK |
+| Document parsing components | MiniCPM-OCR 1.0 recognition model + PP-DocLayoutV4 layout model + `minicpmvocr` SDK |
 
 <!-- The model base description follows flagos_deploy_zh.md; the architecture description follows minicpm_ocr_tutorial.md. The exact initial checkpoint, original training data, and training stages are not yet supported by verifiable material and are not inferred from the architecture name. -->
 
@@ -51,7 +51,7 @@ MiniCPM-OCR 1.0 is **specialized for OCR through training based on MiniCPM-V 4.6
 The SDK parses complete documents, while the recognition model processes their image regions:
 
 1. **Read the document**: The SDK accepts PDF, PNG, or JPG files and converts PDF pages to images.
-2. **Analyze the layout**: PP-DocLayoutV3 detects document regions and analyzes reading order; the SDK crops the regions.
+2. **Analyze the layout**: PP-DocLayoutV4 detects document regions and analyzes reading order; the SDK crops the regions.
 3. **Recognize the content**: The SDK sends document regions to the MiniCPM-OCR 1.0 inference service and recognizes them concurrently.
 4. **Assemble the output**: The SDK combines results into Markdown in reading order, converts OTSL table representations to HTML, and preserves formulas as LaTeX.
 

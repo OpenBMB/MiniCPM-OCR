@@ -4,7 +4,7 @@
 # export OCR_ASSETS_DIR=/path/to/ocr-sdk
 
 
-# export OCR_LAYOUT_MODEL_DIR=/path/to/PP-DocLayoutV3
+# export OCR_LAYOUT_MODEL_DIR=/path/to/PP-DocLayoutV4_infer
 
 
 # export VLLM_URL=http://127.0.0.1:18499

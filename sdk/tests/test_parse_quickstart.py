@@ -56,11 +56,11 @@ def quickstart(tmp_path, monkeypatch):
         raise AssertionError("Unexpected network request in CLI test")
     monkeypatch.setattr(download.requests, "get", reject_network)
     Image.new("RGB", (40, 30), "white").save("input.png")
-    model = tmp_path / "models/PP-DocLayoutV3_infer"
+    model = tmp_path / "models/PP-DocLayoutV4_infer"
     model.mkdir(parents=True)
     (model / "inference.pdiparams").write_bytes(b"test-weights")
     (model / "inference.json").write_text("{}")
-    (model / "inference.yml").write_text("Global:\n  model_name: PP-DocLayoutV3\n")
+    (model / "inference.yml").write_text("Global:\n  model_name: PP-DocLayoutV4\n")
     for name in download.UPRIGHT_MODELS:
         upright_model = tmp_path / "models/paddle_upright" / name
         upright_model.mkdir(parents=True)
@@ -306,7 +306,7 @@ def test_missing_default_model_is_installed_before_parsing(quickstart, monkeypat
     payload = io.BytesIO()
     with tarfile.open(fileobj=payload, mode="w") as archive:
         for name, content in files.items():
-            info = tarfile.TarInfo("PP-DocLayoutV3_infer/" + name)
+            info = tarfile.TarInfo("PP-DocLayoutV4_infer/" + name)
             info.size = len(content)
             archive.addfile(info, io.BytesIO(content))
     body = payload.getvalue()

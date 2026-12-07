@@ -1,4 +1,4 @@
-"""Figures inside tables, ported from PaddleX paddleocr_vl/uilts.py (Apache-2.0).
+"""Figures inside tables, ported from PaddleX paddleocr_vl/utils.py (Apache-2.0).
 
 PaddleOCR-VL paints every figure that lies wholly inside a table with a ``[F<n>]``
 token before the table crop goes to the VLM, drops those figures from the page
@@ -85,8 +85,25 @@ def gather_figures(detections: Sequence[Dict], width: int, height: int) -> List[
     return figures
 
 
+def _box_through(matrix: np.ndarray, box: Sequence[float], img_shape: Sequence[int]) -> List[float] | None:
+    """Axis-aligned box of `box`'s corners mapped by `matrix`, clipped to the image."""
+    x1, y1, x2, y2 = [float(v) for v in box]
+    pts = np.array([[x1, y1, 1], [x2, y1, 1], [x2, y2, 1], [x1, y2, 1]], dtype=np.float64)
+    p = pts @ np.asarray(matrix, dtype=np.float64).T
+    p = p[:, :2] / p[:, 2:3]
+    h, w = img_shape[:2]
+    bx1, by1 = np.clip(p.min(axis=0), 0, [w, h])
+    bx2, by2 = np.clip(p.max(axis=0), 0, [w, h])
+    if bx2 - bx1 < 1 or by2 - by1 < 1:
+        return None
+    return [float(bx1), float(by1), float(bx2), float(by2)]
+
+
 def tokenize_table_figures(
-    table_image: np.ndarray, table_box: Sequence[float], figures: Sequence[Dict]
+    table_image: np.ndarray,
+    table_box: Sequence[float],
+    figures: Sequence[Dict],
+    crop_matrix: np.ndarray | None = None,
 ) -> Tuple[np.ndarray, Dict[str, int], List[int]]:
     """Paint the figures inside `table_box` with tokens.
 
@@ -107,8 +124,14 @@ def tokenize_table_figures(
         contained.append(index)
         if min(fx2 - fx1, fy2 - fy1) < MIN_TOKEN_SIDE:
             continue
+        draw_box: Sequence[float] = [fx1 - tx1, fy1 - ty1, fx2 - tx1, fy2 - ty1]
+        if crop_matrix is not None:
+            mapped = _box_through(crop_matrix, figure["coordinate"], painted.shape)
+            if mapped is None:
+                continue
+            draw_box = mapped
         token = "[F%d]" % random_map[index]
-        _paint_token(painted, [fx1 - tx1, fy1 - ty1, fx2 - tx1, fy2 - ty1], token)
+        _paint_token(painted, draw_box, token)
         token_map[token] = index
     return painted, token_map, contained
 
@@ -146,7 +169,9 @@ def tokenize_page_tables(blocks: Sequence[Dict], detections: Sequence[Dict], wid
         if block["label"] != "table" or block.get("image") is None:
             continue
         table_box = raw_table_boxes.get(tuple(rounded(block["bbox"])), [float(v) for v in block["bbox"]])
-        painted, token_map, contained = tokenize_table_figures(block["image"], table_box, figures)
+        painted, token_map, contained = tokenize_table_figures(
+            block["image"], table_box, figures, crop_matrix=block.get("crop_matrix")
+        )
         if not contained:
             continue
         painted_by_order[order] = painted

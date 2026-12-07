@@ -93,7 +93,7 @@ vllm serve openbmb/MiniCPM-OCR-1.0 \
 
 ### 4. Parse documents
 
-Run the following command from the repository root. The SDK checks `models/PP-DocLayoutV3_infer/`: it reuses complete model files and automatically downloads the layout model from the [official Paddle URL](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV3_infer.tar) if files are missing or incomplete.
+Run the following command from the repository root. The SDK checks `models/PP-DocLayoutV4_infer/`: it reuses complete model files and automatically downloads the layout model from the [official Paddle URL](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV4_infer.tar) if files are missing or incomplete.
 
 **GPU layout detection:**
 

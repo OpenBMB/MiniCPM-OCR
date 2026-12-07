@@ -90,7 +90,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "enabled": True,
 
 
-        "provider": "ppdoclayout3_paddlex",
+        "provider": "ppdoclayout4_paddlex",
 
         "model_dir": "",
         "device": "cuda",
@@ -98,6 +98,14 @@ DEFAULT_CONFIG: Dict[str, Any] = {
 
         "threshold": 0.3,
         "nms": True,
+        "unclip_ratio": [1.0, 1.0],
+        "shape_mode": "auto",
+        "use_layout_deform": False,
+        "deform_conf_thresh": 0.9,
+        "deform_min_roll": 2.0,
+        "deform_min_shear": 2.0,
+        "deform_min_keystone": 2.0,
+        "split_formula": False,
 
 
         "use_chart_recognition": True,

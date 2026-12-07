@@ -34,7 +34,7 @@ dependencies = [
 
 
 layout = [
-    "paddlex>=3.4",
+    "paddlex>=3.8.0",
     "opencv-contrib-python>=4.10",
     "shapely>=2.0",
 ]

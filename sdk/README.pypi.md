@@ -37,6 +37,18 @@
 
 **MiniCPM-OCR** is a family of models for efficient document parsing and text recognition. **MiniCPM-OCR 1.0** parses Chinese and English documents and PDFs, balancing quality and efficiency across challenging inputs such as scans, photographs, curved pages, and recaptured documents. **MiniCPM-OCR Jev** evaluates OCR results at the region level, distinguishing problematic regions from reliable ones. It works with different parsing models to help users locate content that needs review.
 
+## 📢 News
+
+- **[2026.12.07]** [pip SDK 1.0.6](https://pypi.org/project/minicpm-ocr/1.0.6/): **PP-DocLayoutV4** is now the default layout model, using official inference defaults with quadrilateral region output, optional page deformation correction, and formula row splitting. The Web Demo now displays quadrilateral regions. Requires `paddlex>=3.8.0`; V4 weights download automatically by default. Update model paths in custom configurations; V3 remains available through the explicit `ppdoclayout3_paddlex` provider.
+- 🔥🔥🔥 **[2026.11.12] MiniCPM-OCR 1.0 now runs on iOS, Android and HarmonyOS!** Parse documents entirely on your own device — no network needed. [Try it now](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#mobile-demo).
+- **[2026.11.05]** The official MiniCPM-OCR 1.0 [Docker image](https://hub.docker.com/repository/docker/openbmbofficial/minicpm-ocr/general) is now available, bundling model weights, the SDK, and vLLM for end-to-end image and PDF parsing. See [Docker deployment](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#docker-deployment) to get started.
+- **[2026.11.02] MiniCPM-OCR 1.0 now runs on iOS!** Parse documents entirely on your device, even offline. [Try it now](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#mobile-demo).
+- **[2026.11.09]** [pip SDK 1.0.5](https://pypi.org/project/minicpm-ocr/1.0.5/): Parse several inputs in one run, with one result per file. `--split-images` makes each standalone image its own document.
+- **[2026.11.02]** [pip SDK 1.0.4](https://pypi.org/project/minicpm-ocr/1.0.4/): JSON output now uses the same format as the online document parsing API. Page orientation is corrected automatically by default, and GIF images are now supported.
+- **[2026.10.30]** The Web Demo is now open source, with support for self-hosting and switching between Chinese and English. See the [Web Demo deployment tutorial](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/webdemo_deploy.md).
+- **[2026.10.29]** [SDK 1.0.3](https://pypi.org/project/minicpm-ocr/1.0.3/): Markdown output preserves text recognized in image regions and includes links to the corresponding cropped images. The [Skill](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#skill) now includes an Ollama deployment guide.
+- 🚀🚀🚀 **[2026.10.27] MiniCPM-OCR 1.0 and MiniCPM-OCR Jev are now open source!** Get started with the [model weights](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#model-weights), the [pip SDK](https://pypi.org/project/minicpm-ocr/), the [Skill](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#skill), and a [free API](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#api). MiniCPM-OCR 1.0 inference backend source revisions (checked on 2026-11-16): [vLLM](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/minicpm_ocr_tutorial_en.md) [`fa3b9d1`](https://github.com/vllm-project/vllm/commit/fa3b9d1377219247060d3c8b49eae199c9e7e154), [SGLang](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/sglang_deploy.md) [`aaab6bf`](https://github.com/tc-mb/sglang/commit/aaab6bfc3de5354b052f2e96d5e566d70b9f69a2) (unmerged [PR #45799](https://github.com/sgl-project/sglang/pull/45799) branch), [llama.cpp](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/llamacpp_deploy.md) [`7eed6b7`](https://github.com/ggml-org/llama.cpp/commit/7eed6b7685d2abc32182c0df330812e3848b862f), and [Ollama](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/ollama_deploy.md) [`9b39015`](https://github.com/ollama/ollama/commit/9b390157f2a9807e7d6748d31aa86ceba6c01b8c). These are source revisions and do not imply inclusion in a stable release.
+
 ## MiniCPM-OCR 1.0
 
 **MiniCPM-OCR 1.0** (1.3B) is the first OCR-specific model in the [MiniCPM-V/o](https://github.com/openbmb/MiniCPM-V) family. It focuses on text-centric document understanding, covering text, tables, formulas, charts, seals, and structured information extraction. Its key features include:
@@ -145,7 +157,34 @@ See the [MiniCPM-OCR Jev model guide](https://github.com/OpenBMB/MiniCPM-OCR/blo
 
 Choose how to integrate MiniCPM-OCR 1.0 and MiniCPM-OCR Jev:
 
+### How Document Parsing Works
+
+Full-page parsing runs as a **two-stage pipeline** orchestrated by the [`minicpm-ocr` SDK](https://pypi.org/project/minicpm-ocr/). The two stages use separate models, run in separate environments, and may run on different machines:
+
+```mermaid
+flowchart LR
+    DOC["PDF / image"] --> S1
+
+    subgraph SDKENV ["minicpm-ocr SDK (its own environment)"]
+        S1["Stage 1 · Layout detection<br>PP-DocLayoutV4 layout model (PaddlePaddle / PaddleX)<br>regions, reading order, cropping"]
+        ASM["Assemble output<br>Markdown / JSON in reading order"]
+    end
+
+    subgraph SRVENV ["Recognition service (separate environment)"]
+        S2["Stage 2 · Region recognition<br>MiniCPM-OCR 1.0<br>vLLM / SGLang / llama.cpp / Ollama"]
+    end
+
+    S1 -- "each cropped region, over HTTP,<br>with a prompt for its region type" --> S2
+    S2 -- "text, tables, formulas, charts, seals" --> ASM
+```
+
+- **Stage 1 — Layout detection (run locally by the SDK).** The PP-DocLayoutV4 layout model detects document regions — text, tables, formulas, charts, seals — and analyzes reading order; the SDK then crops the regions. It runs inside the SDK environment and requires PaddlePaddle / PaddleX.
+- **Stage 2 — Region recognition (inference service).** The SDK sends each cropped region over HTTP to a MiniCPM-OCR 1.0 inference service — served by vLLM, SGLang, llama.cpp, or Ollama — with a prompt matching the region type (`Text Recognition:`, `Table Recognition:`, `Formula Recognition:`, …). The SDK assembles the recognized content into the final Markdown / JSON in reading order.
+
+A full local deployment therefore prepares **two environments side by side**: the SDK environment (pip package `minicpm-ocr`, plus PaddlePaddle / PaddleX for the layout model) and the inference-service environment of the chosen backend. The [Skill](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/README.md#skill) walks through the complete setup — backend choice, environment installation, model downloads, and verification — and the [SDK tutorial](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/minicpm_ocr_tutorial_en.md) covers the same steps for manual deployment. For region prompts and per-stage details, see the [document parsing workflow](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/minicpm_ocr_1dot0_en.md#document-parsing-workflow).
+
 <a id="使用-agent-skill-部署推荐"></a>
+<a id="skill"></a>
 
 ### Skill
 
@@ -163,6 +202,14 @@ Read and execute https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/SKILL_jev
 
 If you have already cloned this repository, you can use `./docs/SKILL_en.md` and `./docs/SKILL_jev_en.md` directly.
 
+<a id="docker-deployment"></a>
+
+### Docker Deployment
+
+Deploy MiniCPM-OCR 1.0 with the official [Docker image](https://hub.docker.com/repository/docker/openbmbofficial/minicpm-ocr/general), which bundles model weights, the SDK, vLLM, and the document parsing backend. The Docker Hub page provides startup instructions for both the OCR model API and the end-to-end document parsing API, supporting image and PDF parsing into Markdown / JSON.
+
+Requires Linux x86-64, an NVIDIA GPU, a driver compatible with CUDA 12.9, and Docker configured with NVIDIA Container Toolkit. Follow the image documentation to select and start the service you need.
+
 <a id="api"></a>
 
 ### Free API
@@ -175,9 +222,9 @@ Use the Free API to access MiniCPM-OCR 1.0 recognition and MiniCPM-OCR Jev quali
 
 ### MiniCPM-V Demo — iOS, Android & HarmonyOS
 
-MiniCPM-OCR 1.0 now runs fully on-device on iOS in the MiniCPM-V Demo app (document OCR is currently iOS only).
+MiniCPM-OCR 1.0 parses documents entirely on your device, even offline. Document recognition is available in the demo app on **iOS, Android and HarmonyOS**.
 
-[On-device demo tutorial](https://github.com/OpenBMB/MiniCPM-V-Apps/blob/main/README.md)
+[On-device demo guide](https://github.com/OpenBMB/MiniCPM-V-Apps/blob/main/README.md) &emsp;·&emsp; [Install for iOS](https://testflight.apple.com/join/yNKyFZwW) / [Install for Android and HarmonyOS](https://github.com/OpenBMB/MiniCPM-V-Apps/releases/latest)
 
 <a id="手动部署"></a>
 
@@ -226,18 +273,6 @@ Run the models on your own hardware: MiniCPM-OCR 1.0 parses PDFs and images into
 ## 💡 FAQ and Troubleshooting
 
 See the [FAQ](https://github.com/OpenBMB/MiniCPM-OCR/blob/main/docs/faq_en.md) for common questions about installation, model downloads, GPU memory, input formats, and unexpected outputs.
-
-## Star History
-
-<p align="center">
-  <a href="https://www.star-history.com/?repos=openbmb%2Fminicpm-ocr&amp;type=date&amp;legend=top-left">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=openbmb/minicpm-ocr&amp;type=date&amp;legend=top-left&amp;theme=dark">
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=openbmb/minicpm-ocr&amp;type=date&amp;legend=top-left">
-      <img src="https://api.star-history.com/chart?repos=openbmb/minicpm-ocr&amp;type=date&amp;legend=top-left" alt="GitHub star history for MiniCPM-OCR over time." width="100%">
-    </picture>
-  </a>
-</p>
 
 ## 📄 License
 

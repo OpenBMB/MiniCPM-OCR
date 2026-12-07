@@ -72,13 +72,13 @@ SGLang provides the model configuration and image processor for this PR. Its ins
 
 ## 4. Prepare the models
 
-Download the SDK's PP-DocLayoutV3 layout model, or reuse the directory prepared for vLLM:
+Download the SDK's PP-DocLayoutV4 layout model, or reuse the directory prepared for vLLM:
 
 ```bash
 mkdir -p models
-curl -fL -o ./models/PP-DocLayoutV3_infer.tar \
-  https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV3_infer.tar
-tar xf ./models/PP-DocLayoutV3_infer.tar -C ./models
+curl -fL -o ./models/PP-DocLayoutV4_infer.tar \
+  https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-DocLayoutV4_infer.tar
+tar xf ./models/PP-DocLayoutV4_infer.tar -C ./models
 ```
 
 Download the [MiniCPM-OCR-1.0 target model](https://huggingface.co/openbmb/MiniCPM-OCR-1.0) and its matched [MiniCPM-OCR-1.0-DSpark draft model](https://huggingface.co/openbmb/MiniCPM-OCR-1.0-DSpark):
@@ -144,7 +144,7 @@ minicpmvocr parse --config sdk/minicpmvocr/configs/minicpmvocr.yaml \
   --backend sglang \
   --server-url http://127.0.0.1:18499 \
   --model minicpm-ocr \
-  --set layout.model_dir="$PWD/models/PP-DocLayoutV3_infer" \
+  --set layout.model_dir="$PWD/models/PP-DocLayoutV4_infer" \
   --set layout.device=cuda:0 \
   --set pipeline.queue_mode=concurrent \
   --set engine.max_model_len=40960 \

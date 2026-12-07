@@ -3,7 +3,8 @@ from __future__ import annotations
 from typing import Dict, List, Set, Tuple
 
 
-MODEL_NAME = "PP-DocLayoutV3"
+MODEL_NAME = "PP-DocLayoutV4"
+V3_MODEL_NAME = "PP-DocLayoutV3"
 
 
 PX_LABELS: List[str] = [
@@ -16,12 +17,33 @@ PX_LABELS: List[str] = [
 ]
 
 
+# Official PaddleOCR-VL-1.8.yaml layout_merge_bboxes_mode for PP-DocLayoutV4 (25 classes).
 MERGE_BBOXES_MODE: Dict[int, str] = {
-    3: "large",
-    5: "large",
-    6: "large",
-    15: "large",
-    17: "large",
+    0: "union",   # abstract
+    1: "union",   # algorithm
+    2: "union",   # aside_text
+    3: "large",   # chart
+    4: "union",   # content
+    5: "large",   # display_formula
+    6: "large",   # doc_title
+    7: "union",   # figure_title
+    8: "union",   # footer
+    9: "union",   # footer_image
+    10: "union",  # footnote
+    11: "union",  # formula_number
+    12: "union",  # header
+    13: "union",  # header_image
+    14: "union",  # image
+    15: "large",  # inline_formula
+    16: "union",  # number
+    17: "large",  # paragraph_title
+    18: "union",  # reference
+    19: "union",  # reference_content
+    20: "union",  # seal
+    21: "union",  # table
+    22: "union",  # text
+    23: "union",  # vertical_text
+    24: "union",  # vision_footnote
 }
 
 
@@ -31,6 +53,12 @@ NON_MERGE_LABELS: List[str] = [
 
 
 LAYOUT_SHAPE_MODE = "auto"
+LAYOUT_SHAPE_MODES: Tuple[str, ...] = ("auto", "quad", "poly", "rect")
+LAYOUT_UNCLIP_RATIO: List[float] = [1.0, 1.0]
+LAYOUT_DEFORM_CONF_THRESH = 0.9
+LAYOUT_DEFORM_MIN_ROLL = 2.0
+LAYOUT_DEFORM_MIN_SHEAR = 2.0
+LAYOUT_DEFORM_MIN_KEYSTONE = 2.0
 
 
 IMAGE_LABELS: Tuple[str, ...] = ("image", "header_image", "footer_image")

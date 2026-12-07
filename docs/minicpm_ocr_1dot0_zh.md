@@ -42,7 +42,7 @@ MiniCPM-OCR 1.0 **基于 MiniCPM-V 4.6 进行 OCR 特化训练**。标准模型�
 | 参数量 | 1.3B |
 | 主要语言 | 中文、英文 |
 | 识别任务 | 文本、表格、公式、图表、印章识别与关键信息抽取 |
-| 文档解析组件 | MiniCPM-OCR 1.0 识别模型 + PP-DocLayoutV3 版面模型 + `minicpmvocr` SDK |
+| 文档解析组件 | MiniCPM-OCR 1.0 识别模型 + PP-DocLayoutV4 版面模型 + `minicpmvocr` SDK |
 
 <!-- 基座说明据 flagos_deploy_zh.md；架构说明据 minicpm_ocr_tutorial.md。精确初始检查点、原始训练数据与训练阶段尚无可核实材料，不据架构名称推断。 -->
 
@@ -51,7 +51,7 @@ MiniCPM-OCR 1.0 **基于 MiniCPM-V 4.6 进行 OCR 特化训练**。标准模型�
 完整文档通过 SDK 解析，识别模型处理其中的图像块：
 
 1. **读取文档**：SDK 接收 PDF、PNG 或 JPG，将 PDF 页面转为图像。
-2. **分析版面**：PP-DocLayoutV3 检测文档区域并分析阅读顺序，SDK 按区域切块。
+2. **分析版面**：PP-DocLayoutV4 检测文档区域并分析阅读顺序，SDK 按区域切块。
 3. **识别内容**：SDK 将文档块发送给 MiniCPM-OCR 1.0 推理服务，并发识别各区域。
 4. **组织输出**：SDK 按阅读顺序拼接为 Markdown，将表格的 OTSL 表示转换为 HTML，公式保留为 LaTeX。
 

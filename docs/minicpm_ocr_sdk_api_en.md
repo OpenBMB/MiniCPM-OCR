@@ -31,10 +31,10 @@ This writes `a.md`, `a.json`, `b.md`, `b.json`, `doc.md`, and `doc.json` under `
 | `--server-url URL` | Required recognition service URL; repeat to connect to multiple service instances |
 | `--model NAME` | Required model name exposed by the service, matching vLLM's `--served-model-name` |
 | `--device DEVICE` | Layout detection device, such as `cuda:0`; does not change the device used by the recognition service |
-| `--layout-model DIR` | Local layout model directory you have already prepared; the default provider uses the PP-DocLayoutV3 Paddle inference format |
+| `--layout-model DIR` | Local layout model directory you have already prepared; the default provider uses the PP-DocLayoutV4 Paddle inference format |
 | `--workers N` | Total concurrent recognition requests; the quickstart uses 32. Each request usually handles one document chunk |
 | `--backend NAME` | Recognition backend: `vllm`, `openai`, `llamacpp`, or `ollama` |
-| `--layout NAME` | Layout provider: `ppdoclayout3_paddlex`, `ppdoclayout3_torch`, or `ppdoclayout3_server` |
+| `--layout NAME` | Layout provider: `ppdoclayout4_paddlex`, `ppdoclayout3_torch`, or `ppdoclayout3_server` |
 | `--config FILE` | Custom YAML configuration file; uses the built-in quickstart configuration when omitted |
 | `--set KEY=VALUE` | Override a configuration value using a dotted path; repeat as needed, for example `--set input.limit=1` |
 | `--stdout` | Print Markdown to standard output even when `-o` is supplied |
@@ -51,7 +51,7 @@ When `--config` is supplied, the selected configuration file is loaded first, th
 
 Without `--config`, the quickstart configuration uses GPU 0 for layout detection, enables rotation adaptation (`upright`), a recognition context length of 40960, and 32 concurrent recognition requests. Layout detection and recognition overlap, and cross-page table merging is disabled. The service URL and model name have no default values.
 
-The default Paddle layout model is stored in `models/PP-DocLayoutV3_infer/` under the working directory, and the three Paddle models used by rotation adaptation are stored in `models/paddle_upright/`. Complete model files are reused; missing or incomplete files trigger an automatic download. Set `OCR_ASSETS_DIR` to change the root directory for model assets, or `OCR_UPRIGHT_DIR` to point at a prepared `paddle_upright` directory. If the optional `paddleocr` dependency is missing, parsing does not fail: a warning is logged and rotation adaptation is skipped for that run.
+The default Paddle layout model is stored in `models/PP-DocLayoutV4_infer/` under the working directory, and the three Paddle models used by rotation adaptation are stored in `models/paddle_upright/`. Complete model files are reused; missing or incomplete files trigger an automatic download. Set `OCR_ASSETS_DIR` to change the root directory for model assets, or `OCR_UPRIGHT_DIR` to point at a prepared `paddle_upright` directory. If the optional `paddleocr` dependency is missing, parsing does not fail: a warning is logged and rotation adaptation is skipped for that run.
 
 Disable rotation with `--set upright.enabled=false`.
 
@@ -76,7 +76,7 @@ from minicpmvocr import (
 from minicpmvocr.layouts.download import ensure_layout_model
 
 def main():
-    layout_model = ensure_layout_model(Path("models/PP-DocLayoutV3_infer"))
+    layout_model = ensure_layout_model(Path("models/PP-DocLayoutV4_infer"))
     config_path = files("minicpmvocr").joinpath("configs/minicpmvocr.yaml")
     cfg = load_config(str(config_path), overrides={
         "input": {"file_path": str(Path("doc.pdf").resolve())},

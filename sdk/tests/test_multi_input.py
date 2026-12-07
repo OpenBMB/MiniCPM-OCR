@@ -182,7 +182,7 @@ def test_config_reads_file_paths_and_scope(tmp_path, monkeypatch):
 
     for name in ("a.png", "b.png"):
         Image.new("RGB", (10, 10)).save(tmp_path / name)
-    model = tmp_path / "PP-DocLayoutV3_infer"
+    model = tmp_path / "PP-DocLayoutV4_infer"
     model.mkdir()
     (model / "inference.pdiparams").write_bytes(b"w")
     config_path = tmp_path / "cfg.yaml"
@@ -200,7 +200,7 @@ def test_config_reads_file_paths_and_scope(tmp_path, monkeypatch):
 def test_config_rejects_unknown_scope_and_missing_file_paths(tmp_path):
     from minicpmvocr.config import load_config
 
-    model = tmp_path / "PP-DocLayoutV3_infer"
+    model = tmp_path / "PP-DocLayoutV4_infer"
     model.mkdir()
     (model / "inference.pdiparams").write_bytes(b"w")
     base = ("engine:\n  type: vllm\n  server_url: http://localhost:1\n  model_name: m\n"

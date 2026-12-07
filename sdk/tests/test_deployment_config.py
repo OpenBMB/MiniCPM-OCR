@@ -49,7 +49,7 @@ def test_gateway_preserves_configured_paths_and_port(deployment_env, tmp_path):
         env=deployment_env, capture_output=True, text=True, check=True,
     )
     lines = result.stdout.splitlines()
-    assert lines[:3] == [str(SDK / "webdemo"), str(tmp_path / "model assets/PP-DocLayoutV3_infer"), str(tmp_path / "shared registry")]
+    assert lines[:3] == [str(SDK / "webdemo"), str(tmp_path / "model assets/PP-DocLayoutV4_infer"), str(tmp_path / "shared registry")]
     assert lines[3:] == ["-s", "-m", "uvicorn", "server:app", "--host", "0.0.0.0", "--port", "19001", "--workers", "1"]
 
 
