@@ -15,7 +15,7 @@ from minicpmvocr.layouts import download
 FILES = {
     "inference.pdiparams": b"test-model-weights",
     "inference.json": b'{"model": "test"}',
-    "inference.yml": b"Global:\n  model_name: PP-DocLayoutV3\n",
+    "inference.yml": b"Global:\n  model_name: PP-DocLayoutV4\n",
 }
 
 
@@ -23,7 +23,7 @@ def model_archive(files=None, extra=None):
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w") as archive:
         for name, content in (FILES if files is None else files).items():
-            info = tarfile.TarInfo("PP-DocLayoutV3_infer/" + name)
+            info = tarfile.TarInfo("PP-DocLayoutV4_infer/" + name)
             info.size = len(content)
             archive.addfile(info, io.BytesIO(content))
         if extra is not None:
@@ -76,14 +76,14 @@ def write_local(directory, files=None):
 
 
 def test_complete_local_model_is_reused_without_network(tmp_path, remote):
-    model = tmp_path / "models/PP-DocLayoutV3_infer"
+    model = tmp_path / "models/PP-DocLayoutV4_infer"
     write_local(model)
     assert download.ensure_layout_model(model) == model
     assert remote["calls"] == []
 
 
 def test_download_installs_all_files_and_records_source(tmp_path, remote):
-    model = tmp_path / "models/PP-DocLayoutV3_infer"
+    model = tmp_path / "models/PP-DocLayoutV4_infer"
     assert download.ensure_layout_model(model) == model
     assert {name: (model / name).read_bytes() for name in FILES} == FILES
     metadata = json.loads((model / ".minicpmvocr-model.json").read_text())
@@ -96,7 +96,7 @@ def test_download_installs_all_files_and_records_source(tmp_path, remote):
 
 
 def test_partial_model_is_repaired_and_other_files_are_preserved(tmp_path, remote):
-    model = tmp_path / "models/PP-DocLayoutV3_infer"
+    model = tmp_path / "models/PP-DocLayoutV4_infer"
     write_local(model, {"inference.pdiparams": b"partial"})
     (model / "notes.txt").write_text("keep this file")
     download.ensure_layout_model(model)
@@ -106,19 +106,19 @@ def test_partial_model_is_repaired_and_other_files_are_preserved(tmp_path, remot
 
 
 def test_interrupted_download_keeps_existing_files_and_cleans_staging(tmp_path, remote):
-    model = tmp_path / "PP-DocLayoutV3_infer"
+    model = tmp_path / "PP-DocLayoutV4_infer"
     write_local(model, {"inference.pdiparams": b"partial"})
     remote["failure"] = requests.ConnectionError("interrupted")
     with pytest.raises(OSError, match="Cannot download"):
         download.ensure_layout_model(model)
     assert (model / "inference.pdiparams").read_bytes() == b"partial"
     assert not (model / "inference.json").exists()
-    assert not list(tmp_path.glob(".PP-DocLayoutV3_infer-*"))
+    assert not list(tmp_path.glob(".PP-DocLayoutV4_infer-*"))
 
 
 @pytest.mark.parametrize("failure", ["size", "checksum"])
 def test_invalid_download_is_not_installed(tmp_path, remote, monkeypatch, failure):
-    model = tmp_path / "PP-DocLayoutV3_infer"
+    model = tmp_path / "PP-DocLayoutV4_infer"
     if failure == "size":
         remote["size"] = len(remote["body"]) + 100
     else:
@@ -126,7 +126,7 @@ def test_invalid_download_is_not_installed(tmp_path, remote, monkeypatch, failur
     with pytest.raises(OSError):
         download.ensure_layout_model(model)
     assert not model.exists()
-    assert not list(tmp_path.glob(".PP-DocLayoutV3_infer-*"))
+    assert not list(tmp_path.glob(".PP-DocLayoutV4_infer-*"))
 
 
 @pytest.mark.parametrize("problem", ["missing", "wrong-model", "invalid-json", "traversal", "symlink"])
@@ -142,13 +142,13 @@ def test_invalid_archive_is_rejected_before_installation(tmp_path, remote, monke
     elif problem == "traversal":
         extra = (tarfile.TarInfo("../../escape.txt"), b"escape")
     else:
-        info = tarfile.TarInfo("PP-DocLayoutV3_infer/link")
+        info = tarfile.TarInfo("PP-DocLayoutV4_infer/link")
         info.type = tarfile.SYMTYPE
         info.linkname = "../../escape.txt"
         extra = (info, b"")
     remote["body"] = model_archive(files, extra)
     monkeypatch.setattr(download, "LAYOUT_MODEL_SHA256", hashlib.sha256(remote["body"]).hexdigest())
-    model = tmp_path / "PP-DocLayoutV3_infer"
+    model = tmp_path / "PP-DocLayoutV4_infer"
     with pytest.raises(OSError):
         download.ensure_layout_model(model)
     assert not model.exists()
@@ -156,7 +156,7 @@ def test_invalid_archive_is_rejected_before_installation(tmp_path, remote, monke
 
 
 def test_interrupted_installation_is_retried(tmp_path, remote, monkeypatch):
-    model = tmp_path / "PP-DocLayoutV3_infer"
+    model = tmp_path / "PP-DocLayoutV4_infer"
     replace = download.os.replace
 
     def interrupted(source, destination):
@@ -175,7 +175,7 @@ def test_interrupted_installation_is_retried(tmp_path, remote, monkeypatch):
 
 
 def test_concurrent_callers_download_once(tmp_path, remote):
-    model = tmp_path / "models/PP-DocLayoutV3_infer"
+    model = tmp_path / "models/PP-DocLayoutV4_infer"
     remote["delay"] = 0.05
     with ThreadPoolExecutor(max_workers=4) as workers:
         results = list(workers.map(download.ensure_layout_model, [model] * 4))

@@ -67,12 +67,20 @@ layout:
   enabled: true
 
 
-  provider: ${OCR_LAYOUT_PROVIDER:-ppdoclayout3_paddlex}
-  model_dir: ${OCR_LAYOUT_MODEL_DIR:-${ASSETS_DIR}/PP-DocLayoutV3}
+  provider: ${OCR_LAYOUT_PROVIDER:-ppdoclayout4_paddlex}
+  model_dir: ${OCR_LAYOUT_MODEL_DIR:-${ASSETS_DIR}/PP-DocLayoutV4_infer}
   device: ${OCR_LAYOUT_DEVICE:-cuda}
 
   threshold: 0.3
   nms: true
+  unclip_ratio: [1.0, 1.0]
+  shape_mode: auto
+  use_layout_deform: false
+  deform_conf_thresh: 0.9
+  deform_min_roll: 2.0
+  deform_min_shear: 2.0
+  deform_min_keystone: 2.0
+  split_formula: false
 
 
   use_chart_recognition: true

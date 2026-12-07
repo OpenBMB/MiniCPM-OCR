@@ -87,7 +87,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Alias for the INPUT positional argument; repeat for several inputs")
     p_parse.add_argument("-o", "--output", default="", help="Output Markdown path; default is stdout")
     p_parse.add_argument("--device", default="", help="Layout detection device, e.g. cuda:0 (quickstart default)")
-    p_parse.add_argument("--layout-model", default="", metavar="DIR", help="Local PP-DocLayoutV3 inference model directory")
+    p_parse.add_argument("--layout-model", default="", metavar="DIR", help="Local PP-DocLayoutV4 inference model directory")
     p_parse.add_argument("--workers", type=_positive_int, default=None, metavar="N", help="Number of concurrent recognition requests (quickstart default: 32)")
     p_parse.add_argument("--stdout", action="store_true", help="Print markdown to stdout")
     p_parse.add_argument("--run-tag", default="", help="Optional run tag for this one-shot run")
@@ -293,7 +293,7 @@ def _quickstart_layout_model() -> str:
     if configured:
         return str(Path(configured).expanduser().resolve())
     assets = Path(os.environ.get("OCR_ASSETS_DIR") or Path.cwd() / "models").expanduser().resolve()
-    candidates = [assets / "PP-DocLayoutV3_infer", assets / "PP-DocLayoutV3"]
+    candidates = [assets / "PP-DocLayoutV4_infer", assets / "PP-DocLayoutV4"]
     return str(next((path for path in candidates if (path / PARAMS_FILENAME).is_file()), candidates[0]))
 
 
@@ -340,7 +340,7 @@ def _load_parse_config(args: argparse.Namespace) -> dict:
         not args.config
         and "model_dir" not in explicit_layout
         and not os.environ.get("OCR_LAYOUT_MODEL_DIR", "").strip()
-        and normalize_layout_provider(overrides["layout"].get("provider", "ppdoclayout3_paddlex")) == "ppdoclayout3_paddlex"
+        and normalize_layout_provider(overrides["layout"].get("provider", "ppdoclayout4_paddlex")) == "ppdoclayout4_paddlex"
     ):
         ensure_layout_model(Path(overrides["layout"]["model_dir"]))
     explicit_upright = explicit_overrides.get("upright") or {}
@@ -364,7 +364,7 @@ def _load_parse_config(args: argparse.Namespace) -> dict:
     except FileNotFoundError as exc:
         if "layout.model_dir" in str(exc):
             raise FileNotFoundError(
-                f"{exc}. Place PP-DocLayoutV3 in ./models/PP-DocLayoutV3_infer, "
+                f"{exc}. Place PP-DocLayoutV4 in ./models/PP-DocLayoutV4_infer, "
                 "or set --layout-model DIR / OCR_LAYOUT_MODEL_DIR."
             ) from exc
         raise

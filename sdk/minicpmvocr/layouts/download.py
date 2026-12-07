@@ -16,9 +16,9 @@ from ..constants import CONFIG_FILENAME, MODEL_NAME, PARAMS_FILENAME
 
 LAYOUT_MODEL_URL = (
     "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/"
-    "paddle3.0.0/PP-DocLayoutV3_infer.tar"
+    "paddle3.0.0/PP-DocLayoutV4_infer.tar"
 )
-LAYOUT_MODEL_SHA256 = "98b9bac88c80f6bc0fda7e0bfc2cae180020371c0b2edbb1eb498a70ace751b1"
+LAYOUT_MODEL_SHA256 = "77ecec9d38126535936f73892fffd9dcc1c0a90ed86d8d1288c24c9017670618"
 MODEL_FILES = (PARAMS_FILENAME, "inference.json", CONFIG_FILENAME)
 _INSTALL_MARKER = ".minicpmvocr-installing"
 
@@ -164,14 +164,14 @@ def _ensure_model(directory: Path, url: str, sha256: str, root_name: str,
 
 
 def ensure_layout_model(directory: Path) -> Path:
-    """Reuse or install the official PP-DocLayoutV3 Paddle inference model."""
+    """Reuse or install the official PP-DocLayoutV4 Paddle inference model."""
     return _ensure_model(
         directory,
         LAYOUT_MODEL_URL,
         LAYOUT_MODEL_SHA256,
-        "PP-DocLayoutV3_infer",
+        "PP-DocLayoutV4_infer",
         MODEL_NAME,
-        "PP-DocLayoutV3 layout model",
+        "PP-DocLayoutV4 layout model",
     )
 
 

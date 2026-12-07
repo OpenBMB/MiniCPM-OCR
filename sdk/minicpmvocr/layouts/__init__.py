@@ -15,6 +15,7 @@ _DETECTORS = {
     "ppdoclayout3_paddlex": ("ppdoclayout3_paddlex", "PPDocLayoutV3PaddleXDetector"),
     "ppdoclayout3_server": ("ppdoclayout3_server", "PPDocLayoutV3ServerDetector"),
     "ppdoclayout3_torch": ("ppdoclayout3_torch", "PPDocLayoutV3TorchDetector"),
+    "ppdoclayout4_paddlex": ("ppdoclayout4_paddlex", "PPDocLayoutV4PaddleXDetector"),
 }
 
 
@@ -41,12 +42,19 @@ LAYOUT_REGISTRY: Dict[str, Type[BaseLayoutDetector]] = _DetectorRegistry(
 )
 
 LAYOUT_ALIASES: Dict[str, str] = {
-    "paddlex": "ppdoclayout3_paddlex",
-    "paddle": "ppdoclayout3_paddlex",
+    "paddlex": "ppdoclayout4_paddlex",
+    "paddle": "ppdoclayout4_paddlex",
     "ppdoclayout3": "ppdoclayout3_paddlex",
     "ppdoclayoutv3": "ppdoclayout3_paddlex",
     "pp-doclayoutv3": "ppdoclayout3_paddlex",
     "ppdoclayoutv3_paddlex": "ppdoclayout3_paddlex",
+    "ppdoclayout4": "ppdoclayout4_paddlex",
+    "ppdoclayoutv4": "ppdoclayout4_paddlex",
+    "pp-doclayoutv4": "ppdoclayout4_paddlex",
+    "ppdoclayoutv4_paddlex": "ppdoclayout4_paddlex",
+    "pplayout_v4": "ppdoclayout4_paddlex",
+    "pplayout-v4": "ppdoclayout4_paddlex",
+    "pplayoutv4": "ppdoclayout4_paddlex",
     "ppdoclayout3_server": "ppdoclayout3_server",
     "server": "ppdoclayout3_server",
     "layout_server": "ppdoclayout3_server",
@@ -101,6 +109,7 @@ __all__ = [
     "PPDocLayoutV3PaddleXDetector",
     "PPDocLayoutV3ServerDetector",
     "PPDocLayoutV3TorchDetector",
+    "PPDocLayoutV4PaddleXDetector",
     "create_layout_detector",
     "list_layout_providers",
     "normalize_layout_provider",

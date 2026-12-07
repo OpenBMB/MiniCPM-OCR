@@ -12,9 +12,9 @@ from ..constants import (  # noqa: E402
     CONFIG_FILENAME,
     LAYOUT_SHAPE_MODE,
     MERGE_BBOXES_MODE,
-    MODEL_NAME,
     NON_MERGE_LABELS,
     PARAMS_FILENAME,
+    V3_MODEL_NAME,
 )
 
 
@@ -36,10 +36,10 @@ def check_model_is_v3(model_dir: str, configured_name: str = "") -> None:
     'Refuse anything but PP-DocLayoutV3.'
     for source, name in (("layout.model_name", configured_name), (CONFIG_FILENAME, read_model_name(model_dir))):
         name = str(name or "").strip()
-        if name and name != MODEL_NAME:
+        if name and name != V3_MODEL_NAME:
             raise ValueError(
                 "layout provider ppdoclayout3_paddlex only supports %s, but %s says %r (model_dir=%s)"
-                % (MODEL_NAME, source, name, model_dir)
+                % (V3_MODEL_NAME, source, name, model_dir)
             )
 
 
@@ -63,7 +63,10 @@ class PPDocLayoutV3PaddleXDetector(BaseLayoutDetector):
         try:
             from paddlex import create_model
             from paddlex.inference.pipelines.components.common.crop_image_regions import CropByBoxes
-            from paddlex.inference.pipelines.paddleocr_vl.uilts import filter_overlap_boxes, merge_blocks
+            try:
+                from paddlex.inference.pipelines.paddleocr_vl.utils import filter_overlap_boxes, merge_blocks
+            except ImportError:
+                from paddlex.inference.pipelines.paddleocr_vl.uilts import filter_overlap_boxes, merge_blocks
         except Exception as e:
             raise LayoutError(
                 "provider ppdoclayout3_paddlex needs paddlepaddle + paddlex "
@@ -74,7 +77,7 @@ class PPDocLayoutV3PaddleXDetector(BaseLayoutDetector):
         self._model_dir = str(self.config.get("model_dir", "") or "")
         check_model_is_v3(self._model_dir, self.config.get("model_name", ""))
         self._model = create_model(
-            model_name=MODEL_NAME,
+            model_name=V3_MODEL_NAME,
             model_dir=self._model_dir,
             device=self.device,
             threshold=float(self.config.get("threshold", 0.3)),

@@ -9,13 +9,13 @@ dependencies = ["huggingface-hub>=1.0"]
 sdk-cpu = [
     "minicpm-ocr[all]",
     "paddlepaddle==3.2.1",
-    "paddlex==3.4.2",
+    "paddlex==3.8.0",
     "pypdfium2>=4",
 ]
 sdk-gpu = [
     "minicpm-ocr[all]",
     "paddlepaddle-gpu==3.3.0",
-    "paddlex==3.4.2",
+    "paddlex==3.8.0",
     "pypdfium2>=4",
 ]
 transformers = [

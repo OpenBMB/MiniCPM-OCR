@@ -52,7 +52,7 @@ def sdk():
 chk("paddle GPU", paddle_gpu)
 chk("fitz (PDF)", pdf)
 chk("upright weights", upright_models)
-chk("PP-DocLayoutV3", layout)
+chk("PP-DocLayoutV4", layout)
 chk("minicpmvocr SDK", sdk)
 sys.exit(0 if ok else 1)
 PYEOF
