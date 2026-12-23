@@ -333,8 +333,9 @@ def table_figures_inline(assembly: dict) -> bool:
 
 
 def markdown_url(path: str) -> str:
-    'Image paths carry page names, which may hold spaces, parentheses or "%"; percent-encode those for the link target.'
-    return path.replace("%", "%25").replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+    """Keep page names inside the image path, including literal query and fragment delimiters."""
+    return (path.replace("%", "%25").replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+            .replace("?", "%3F").replace("#", "%23"))
 
 
 def image_render_mode(assembly: dict) -> str:
