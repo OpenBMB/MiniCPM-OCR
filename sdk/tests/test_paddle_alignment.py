@@ -228,6 +228,19 @@ def test_image_links_with_spaces_and_parentheses_stay_links():
     assert "![image](imgs/Daily%20Star%20%282025%29%20a%252Fb/001.png)" in _md([block])
 
 
+def test_image_paths_keep_query_and_fragment_delimiters_in_the_filename():
+    blocks = _figure_table_blocks()
+    blocks[1]["image_path"] = "imgs/Sheet #1?/001.png"
+    blocks[2]["image_path"] = "imgs/Sheet #1?/002.png"
+    table = blocks[0]
+    table["content"] = untokenize_table_figures(
+        table["content"], table["figure_tokens"], {b["order"]: b for b in blocks}, inline=True
+    )
+    md = _md(blocks)
+    assert 'src="imgs/Sheet%20%231%3F/001.png"' in md
+    assert "![image](imgs/Sheet%20%231%3F/002.png)" in md
+
+
 def test_table_cells_keep_line_breaks_and_inline_formatting():
     from minicpmvocr.postprocess.otsl import convert_otsl_to_html
 
