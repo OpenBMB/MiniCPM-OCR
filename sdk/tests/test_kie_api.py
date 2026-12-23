@@ -8,11 +8,11 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "webdemo"))
-
-import server  # noqa: E402
+sys.path.insert(0, str(ROOT.parent / "webdemo" / "backend"))
 
 pytest.importorskip("fastapi")
+pytest.importorskip("uvicorn")
+import server  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 
