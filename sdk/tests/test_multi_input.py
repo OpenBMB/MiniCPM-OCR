@@ -154,6 +154,42 @@ def test_collection_scope_merges_tables_across_images(tmp_path):
     assert merges == 1 and merged.count("<table") == 1
 
 
+def test_collection_merges_in_manifest_order_not_filename_order(tmp_path):
+    _write_run(tmp_path, [
+        ("/in/z.png", "image", ["z"]),
+        ("/in/a.png", "image", ["a"]),
+    ], {"z": ("", [_table([["h"], ["first"]])]), "a": ("", [_table([["h"], ["last"]])])})
+    pages = load_document_pages(tmp_path)
+    changes = apply_cross_page_merge(pages, DEFAULT_PROMPT_MAP)
+    assert changes["z"]["extended"] and changes["a"]["absorbed"]
+    merged = changes["z"]["markdown"]
+    assert merged.index("first") < merged.index("last")
+
+
+def test_missing_pdf_page_breaks_a_table_chain(tmp_path):
+    _write_run(tmp_path, [
+        ("/in/doc.pdf", "pdf", ["p0", "p1", "p2", "p3"]),
+    ], {key: ("", [_table([["h"], [key]])]) for key in ("p0", "p2", "p3")})
+    changes = apply_cross_page_merge(load_document_pages(tmp_path), DEFAULT_PROMPT_MAP)
+    assert set(changes) == {"p2", "p3"}
+    assert changes["p2"]["extended"] and changes["p3"]["absorbed"]
+
+
+def test_legacy_markdown_uses_the_same_table_merges(tmp_path):
+    for i in range(2):
+        block = _table([["h"], [str(i)]])
+        write_json(tmp_path / "results_json" / f"p{i}.json", {
+            "image_id": f"p{i}", "source": {"path": "/in/doc.pdf", "page_index": i},
+            "crop_blocks": [block], "markdown": block["content"],
+        })
+    for merge in (False, True):
+        options = {"merge_tables": merge, "delimiter": "\n---\n"}
+        single, _, count = assemble_document_markdown(tmp_path, DEFAULT_PROMPT_MAP, **options)
+        by_source = assemble_documents_markdown(tmp_path, DEFAULT_PROMPT_MAP, **options)
+        assert count == int(merge)
+        assert by_source[""]["markdown"] == single
+
+
 def test_file_scope_keeps_each_image_separate(tmp_path):
     _write_run(tmp_path, [
         ("/in/a.png", "image", ["a"]),
