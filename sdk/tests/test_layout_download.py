@@ -179,7 +179,9 @@ def test_concurrent_callers_download_once(tmp_path, remote):
     remote["delay"] = 0.05
     with ThreadPoolExecutor(max_workers=4) as workers:
         results = list(workers.map(download.ensure_layout_model, [model] * 4))
-    assert results == [model] * 4
+    # Windows can return the same directory with or without a long-path prefix.
+    assert len(results) == 4
+    assert all(path.samefile(model) for path in results)
     assert len(remote["calls"]) == 1
     assert download.layout_model_ready(model)
 
