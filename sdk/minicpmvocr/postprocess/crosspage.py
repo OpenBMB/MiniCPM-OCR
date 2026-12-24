@@ -225,6 +225,11 @@ def _source_document(path: str, is_pdf: bool, scope: str) -> str:
     return "" if scope == "collection" else path
 
 
+def _page_order(page: Dict) -> tuple:
+    # Standalone images share page_index -1. Use their source order before the ID.
+    return page["document"], page["page_index"], page.get("order", ()), page["image_id"]
+
+
 def load_document_pages(run_dir, cfg: Dict | None = None) -> List[Dict]:
     "Read a run's per-page results back in document order."
     from pathlib import Path
@@ -260,7 +265,7 @@ def load_document_pages(run_dir, cfg: Dict | None = None) -> List[Dict]:
                 "blocks": data.get("crop_blocks") or [],
             }
         )
-    pages.sort(key=lambda p: (p["document"], p["page_index"], p["order"], p["image_id"]))
+    pages.sort(key=_page_order)
     return pages
 
 
@@ -272,10 +277,14 @@ def apply_cross_page_merge(pages: List[Dict], prompt_map: Dict) -> Dict[str, Dic
     if not pages:
         return changes
 
-    ordered = sorted(pages, key=lambda p: (p["document"], p["page_index"], p["image_id"]))
     groups: List[List[Dict]] = []
-    for page in ordered:
-        if groups and groups[-1][0]["document"] == page["document"]:
+    for page in sorted(pages, key=_page_order):
+        previous = groups[-1][-1] if groups else None
+        if (
+            previous is not None
+            and previous["document"] == page["document"]
+            and (page["page_index"] == -1 or page["page_index"] == previous["page_index"] + 1)
+        ):
             groups[-1].append(page)
         else:
             groups.append([page])
@@ -322,7 +331,7 @@ def assemble_documents_markdown(
         out[""] = {
             "source_id": "",
             "path": "",
-            "markdown": delimiter.join(p["markdown"] for p in pages),
+            "markdown": delimiter.join(changes.get(p["image_id"], p)["markdown"] for p in pages),
             "missing": [],
         }
         return out
