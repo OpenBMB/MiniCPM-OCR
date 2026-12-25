@@ -123,8 +123,8 @@ def _render_pdf_chunk(args):
     return out
 
 
-def _render_pdf_pages(pdf_paths: List[Path], workers: int, front_first: bool = False) -> Dict[tuple, tuple]:
-    """Render every page of ``pdf_paths``: {(path, page): (width, height, samples)}.
+def _render_pdf_pages(pdf_pages: Dict[Path, int], workers: int, front_first: bool = False) -> Dict[tuple, tuple]:
+    """Render the selected prefix of each PDF: {(path, page): (width, height, samples)}.
 
     ``front_first`` returns at once with {(path, page): (future, position in its
     result)} instead: the jobs run in page order in the background, so the first
@@ -132,16 +132,9 @@ def _render_pdf_pages(pdf_paths: List[Path], workers: int, front_first: bool = F
     job is left out, for the caller to render on the spot: those pages are then
     ready before any background process has started.
     """
-    import fitz
-
     pages_per_job = PDF_RENDER_PAGES_PER_EARLY_JOB if front_first else PDF_RENDER_PAGES_PER_JOB
     jobs = []
-    for path in pdf_paths:
-        doc = fitz.open(str(path))
-        try:
-            page_count = doc.page_count
-        finally:
-            doc.close()
+    for path, page_count in pdf_pages.items():
         for first in range(0, page_count, pages_per_job):
             jobs.append((str(path), first, min(first + pages_per_job, page_count)))
 
@@ -215,13 +208,29 @@ def _iter_source_pages(cfg: Dict, runtime_intermediate: Path, front_first: bool 
     # Which input file each page entry came from, parallel to page_entries.
     page_sources: List[int] = []
 
-    pdf_files = [p for p in source_files if p.suffix.lower() == ".pdf"]
-    if pdf_files and fitz is None:
-        raise RuntimeError("PDF input requires PyMuPDF (fitz); install it in current environment.")
+    # Budget in source order before scheduling any rendering. Standalone images
+    # consume a page too; once the requested prefix is full, leave later PDFs unopened.
+    limit = _mode_limit(cfg)
+    selected = []
+    pdf_pages = {}
+    remaining = limit
+    for path in source_files:
+        if limit and remaining == 0:
+            break
+        count = 1
+        if path.suffix.lower() == ".pdf":
+            if fitz is None:
+                raise RuntimeError("PDF input requires PyMuPDF (fitz); install it in current environment.")
+            with fitz.open(path) as doc:
+                count = min(doc.page_count, remaining) if limit else doc.page_count
+            pdf_pages[path] = count
+        selected.append(path)
+        if limit:
+            remaining -= count
 
-    if pdf_files and render_workers_cfg != 1:
+    if pdf_pages and render_workers_cfg != 1:
         _t0 = time.time()
-        rendered = _render_pdf_pages(pdf_files, render_workers_cfg, front_first)
+        rendered = _render_pdf_pages(pdf_pages, render_workers_cfg, front_first)
         _render_sec = time.time() - _t0
         _render_workers = render_workers_cfg
     else:
@@ -229,7 +238,7 @@ def _iter_source_pages(cfg: Dict, runtime_intermediate: Path, front_first: bool 
         _render_sec = 0.0
         _render_workers = 1
 
-    for index, path in enumerate(source_files):
+    for index, path in enumerate(selected):
         suffix = path.suffix.lower()
         if suffix in SUPPORTED_IMAGE_SUFFIXES:
             page_entries.append(
@@ -245,13 +254,7 @@ def _iter_source_pages(cfg: Dict, runtime_intermediate: Path, front_first: bool 
             continue
 
         if suffix == ".pdf":
-            doc = fitz.open(path)
-            try:
-                page_count = doc.page_count
-            finally:
-                doc.close()
-
-            for idx in range(page_count):
+            for idx in range(pdf_pages[path]):
                 image_id = f"{path.stem}_page_{idx + 1:03d}"
                 hit = rendered.get((str(path), idx))
                 if hit is not None and len(hit) == 2:
@@ -309,18 +312,13 @@ def _iter_source_pages(cfg: Dict, runtime_intermediate: Path, front_first: bool 
     meta = cfg.setdefault("_meta", {})
     meta["render_sec"] = round(_render_sec, 6)
     meta["render_workers"] = _render_workers
-    if pdf_files and render_workers_cfg != 1:
+    if pdf_pages and render_workers_cfg != 1:
         # Rendering still under way: the last job to finish leaves the time the whole took.
         def _note_render_sec(_future, started=_t0):
             meta["render_sec"] = round(time.time() - started, 6)
 
         for future in {hit[0] for hit in rendered.values() if len(hit) == 2}:
             future.add_done_callback(_note_render_sec)
-
-    limit = _mode_limit(cfg)
-    if limit > 0:
-        page_entries = page_entries[:limit]
-        page_sources = page_sources[:limit]
 
     used = set()
     for item in page_entries:
@@ -338,8 +336,8 @@ def _iter_source_pages(cfg: Dict, runtime_intermediate: Path, front_first: bool 
         by_source.setdefault(index, []).append(item["image_id"])
     manifest = [
         {
-            "source_type": "pdf" if source_files[index].suffix.lower() == ".pdf" else "image",
-            "source_path": str(source_files[index]),
+            "source_type": "pdf" if selected[index].suffix.lower() == ".pdf" else "image",
+            "source_path": str(selected[index]),
             "page_count": len(image_ids),
             "image_ids": image_ids,
         }
