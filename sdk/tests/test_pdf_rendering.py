@@ -127,3 +127,49 @@ def test_front_first_rendering_reports_a_broken_page_when_it_is_opened(tmp_path,
         _open_page_image(entries[5])
     # Pages the pool did not cover are rendered in this process.
     assert "image_bytes" in entries[0]
+
+@pytest.mark.parametrize("image_first,limit,expected", [
+    (False, 0, [0]),  # smoke_1page
+    (True, 2, [0]),
+    (True, 1, []),
+])
+def test_page_limit_bounds_serial_rasterization(tmp_path, two_page_pdf, monkeypatch, image_first, limit, expected):
+    cover = tmp_path / "cover.png"
+    Image.new("RGB", (12, 16)).save(cover)
+    cfg = _cfg(two_page_pdf, render_workers=1)
+    cfg["input"].update(file_paths=[cover] if image_first else [], limit=limit)
+    cfg["run"]["mode"] = "full" if limit else "smoke_1page"
+
+    seen = []
+    rasterize = fitz.Page.get_pixmap
+
+    def record(page, *args, **kwargs):
+        seen.append(page.number)
+        return rasterize(page, *args, **kwargs)
+
+    monkeypatch.setattr(fitz.Page, "get_pixmap", record)
+    entries = _iter_source_pages(cfg, tmp_path / "runtime" / "intermediate")
+    assert [e["page_index"] for e in entries if e["source_type"] == "pdf"] == expected
+    assert seen == expected
+
+
+@pytest.mark.parametrize("front_first", [False, True])
+def test_only_selected_pdf_pages_enter_the_render_pool(tmp_path, many_page_pdf, monkeypatch, front_first):
+    from minicpmvocr.pipeline import _inputs
+
+    cfg = _cfg(many_page_pdf, render_workers=2)
+    cfg["input"]["limit"] = 2
+    scheduled = []
+    render = _inputs._render_pdf_pages
+
+    def record(*args, **kwargs):
+        pages = render(*args, **kwargs)
+        scheduled.extend(index for path, index in pages)
+        return pages
+
+    monkeypatch.setattr(_inputs, "_render_pdf_pages", record)
+    entries = _iter_source_pages(cfg, tmp_path / "runtime" / "intermediate", front_first)
+    assert [e["page_index"] for e in entries] == [0, 1]
+    # Front-first renders the first chunk inline, so it may not appear in the pool at all.
+    assert set(scheduled) <= {0, 1}
+    assert all(_open_page_image(e).width == 600 for e in entries)
