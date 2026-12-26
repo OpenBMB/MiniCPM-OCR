@@ -205,6 +205,25 @@ def test_other_choice_finishing_does_not_complete_first_choice():
         collect_stream("sse", lines, lambda text: None)
 
 
+def test_client_stops_reading_ndjson_after_done(monkeypatch):
+    reply = _Reply(lines=[
+        b'{"message":{"content":"fi"},"done":false}',
+        b'{"message":{"content":"nal"},"done":true,"done_reason":"stop","eval_count":2}',
+        b'',
+    ], fail_after=2)
+    retry = _Reply(lines=[b'{"message":{"content":"retry"},"done":true}'])
+    client, session = _client(monkeypatch, [reply, retry])
+    client.dialect = DIALECTS["ollama"]
+    heard = []
+    result = client.recognize(IMAGE, prompt="p", max_new_tokens=64,
+                             on_delta=lambda text, restart: heard.append((text, restart)))
+
+    assert len(session.posts) == 1
+    assert reply.closed
+    assert heard == [("fi", False), ("nal", False)]
+    assert (result["text"], result["finish_reason"], result["output_token_count"]) == ("final", "stop", 2)
+
+
 def test_client_retries_truncated_ndjson_and_marks_restart(monkeypatch):
     broken = _Reply(lines=[b'{"message":{"content":"partial"},"done":false}'])
     whole = _Reply(lines=[b'{"message":{"content":"whole"},"done":true,"done_reason":"stop"}'])

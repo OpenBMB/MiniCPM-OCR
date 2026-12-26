@@ -132,6 +132,7 @@ def collect_stream(stream_format: str, lines: Iterable[bytes], on_text: Callable
                 on_text(text)
             if chunk.get("done"):
                 final = chunk
+                break
         if not final:
             raise DialectError("incomplete NDJSON response: missing done marker")
         final = dict(final)
