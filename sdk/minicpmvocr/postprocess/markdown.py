@@ -1,4 +1,5 @@
 from collections import Counter
+from itertools import groupby
 import re
 
 
@@ -219,7 +220,15 @@ def truncate_repetitive_content(content: str, min_count: int = 50) -> str:
     if len(lines) >= 10:
         most_common, count = Counter(lines).most_common(1)[0]
         if count >= 10 and count / len(lines) >= 0.8:
-            return most_common
+            # A dominant line can be a loop inside otherwise valid OCR output.
+            kept = []
+            for line, group in groupby(content.splitlines(keepends=True), key=lambda s: s.rstrip("\r\n")):
+                run = list(group)
+                if line.strip() == most_common and len(run) >= 10:
+                    kept.append(run[-1])
+                else:
+                    kept.extend(run)
+            return "".join(kept)
     return content
 
 

@@ -215,6 +215,21 @@ def test_repeated_matrix_rows_are_not_taken_for_a_loop():
     assert out.endswith(last + r" \end{pmatrix}")
 
 
+def test_multiline_loop_keeps_surrounding_content_and_indentation():
+    raw = "begin:\n" + "    wait()\n" * 10 + "end"
+    assert _clean(raw, "algorithm", "text") == "begin:\n    wait()\nend"
+
+
+def test_separate_runs_of_short_lines_are_not_one_loop():
+    raw = "\n".join(["pending"] * 5 + ["complete"] + ["pending"] * 5)
+    assert postprocess_content(raw, "text") == raw
+
+
+def test_repeated_lines_still_collapse_to_one_line():
+    assert postprocess_content("waiting\n" * 12, "text") == "waiting"
+    assert postprocess_content("waiting\r\n" * 12, "text") == "waiting"
+
+
 def test_repetition_loops_are_still_cut_as_paddleocr_vl_does():
     out = _clean("Intro sentence. " + "the same phrase " * 40, "text", "text")
     assert out.startswith("Intro sentence.") and len(out) < 100
