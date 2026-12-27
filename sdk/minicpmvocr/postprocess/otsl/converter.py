@@ -143,8 +143,8 @@ def otsl_parse_texts(
             right_offset = 1
             cell_text = ""
 
-            if text != OTSL_ECEL:
-                cell_text = texts[i + 1] if i + 1 < len(texts) else ""
+            if text == OTSL_FCEL and i + 1 < len(texts) and texts[i + 1] not in _ALL_TAGS:
+                cell_text = texts[i + 1]
                 right_offset = 2
 
             next_right = texts[i + right_offset] if i + right_offset < len(texts) else ""

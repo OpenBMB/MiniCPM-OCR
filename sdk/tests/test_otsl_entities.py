@@ -15,6 +15,21 @@ def test_model_emitted_entities_not_double_escaped():
     assert "it&#x27;s" in out
 
 
+def test_empty_filled_cells_do_not_display_the_following_tag():
+    raw = "<fcel>  <fcel>B<nl><fcel>C<fcel><nl>"
+    assert convert_otsl_to_html(raw) == (
+        "<table><tr><td></td><td>B</td></tr>"
+        "<tr><td>C</td><td></td></tr></table>"
+    )
+
+
+def test_empty_filled_cells_keep_merged_spans():
+    raw = "<fcel><lcel><nl><ucel><xcel><nl>"
+    assert convert_otsl_to_html(raw) == (
+        '<table><tr><td rowspan="2" colspan="2"></td></tr><tr></tr></table>'
+    )
+
+
 def test_html_escaped_otsl_tags_convert():
     raw = "&lt;fcel&gt;A&lt;fcel&gt;B&lt;nl&gt;&lt;fcel&gt;C&lt;fcel&gt;D&lt;nl&gt;"
     assert convert_otsl_to_html(raw) == (
