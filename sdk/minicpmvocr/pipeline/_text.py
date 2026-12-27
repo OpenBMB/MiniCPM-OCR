@@ -40,11 +40,15 @@ def _normalize_and_dedupe_blocks(blocks: List[Dict]) -> List[Dict]:
     for block in sorted(blocks, key=lambda x: x.get("order", 0)):
         item = dict(block)
         label = item.get("label", "")
-        item["content"] = _normalize_crop_text(item.get("content", ""), label)
-        if label in TEXT_BLOCK_LABELS:
-            item["content"] = split_text_block(item["content"])
-        elif label == "inline_formula" and item.get("inline_formula_mixed", False):
-            item["content"] = split_text_block(item["content"], protect_inline_math=True)
+        mixed = label == "inline_formula" and item.get("inline_formula_mixed", False)
+        if label in TEXT_BLOCK_LABELS or mixed:
+            item["content"] = split_text_block(
+                item.get("content") or "",
+                protect_inline_math=mixed,
+                normalize_prose=lambda text: _normalize_crop_text(text, label),
+            )
+        else:
+            item["content"] = _normalize_crop_text(item.get("content", ""), label)
         key = (item.get("order"), item.get("label"), item.get("content"))
         if key in seen:
             continue
