@@ -102,18 +102,56 @@ def _is_pipe_table_row(line: str) -> bool:
     )
 
 
-def split_text_block(content: str, *, protect_inline_math: bool = False) -> str:
-    'Split ordinary text lines while preserving Markdown and math structures.'
+def _text_sections(content: str):
+    """Yield (is_code, text) sections before normalizing whitespace or formulas."""
+    if "```" not in content and "~~~" not in content:
+        yield False, content
+        return
+
+    lines = content.split("\n")
+    start = 0
+    fence = ""
+    for index, line in enumerate(lines):
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if not marker:
+            continue
+        if fence:
+            if marker[1].startswith(fence) and not marker[2].strip(" \t\r"):
+                yield True, "\n".join(lines[start:index + 1])
+                start = index + 1
+                fence = ""
+        elif marker[1][0] == "~" or "`" not in marker[2]:
+            if start < index:
+                yield False, "\n".join(lines[start:index])
+            start = index
+            fence = marker[1]
+    if start < len(lines):
+        yield bool(fence), "\n".join(lines[start:])
+
+
+def split_text_block(content: str, *, protect_inline_math: bool = False, normalize_prose=None) -> str:
+    """Split ordinary text lines while keeping fenced code literal."""
+    output = []
+    for is_code, section in _text_sections(content):
+        if not is_code:
+            if normalize_prose:
+                section = normalize_prose(section)
+            section = _split_prose(section, protect_inline_math)
+        if section:
+            output.append(section)
+    return "\n\n".join(output)
+
+
+def _split_prose(content: str, protect_inline_math: bool) -> str:
     lines = content.split("\n")
     output: list[str] = []
-    in_code = in_dollar = in_bracket = in_html_table = False
+    in_dollar = in_bracket = in_html_table = False
     in_inline_dollar = in_inline_paren = False
     env_depth = 0
 
     def protected() -> bool:
         return (
-            in_code
-            or in_dollar
+            in_dollar
             or in_bracket
             or in_html_table
             or in_inline_dollar
@@ -123,14 +161,6 @@ def split_text_block(content: str, *, protect_inline_math: bool = False) -> str:
 
     for index, line in enumerate(lines):
         stripped = line.strip()
-        if stripped.startswith("```"):
-            output.append(line)
-            in_code = not in_code
-            continue
-        if in_code:
-            output.append(line)
-            continue
-
         if "<table" in stripped.lower():
             in_html_table = True
         if in_html_table:
